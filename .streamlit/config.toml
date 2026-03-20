@@ -1,0 +1,14 @@
+[theme]
+# Brutalist Dark Theme Configuration
+primaryColor = "#FF3366"      # Bold pink/red accent
+backgroundColor = "#0A0A0A"   # Near-black background
+secondaryBackgroundColor = "#1A1A1A"  # Dark gray for cards
+textColor = "#FFFFFF"         # Stark white text
+font = "monospace"            # Monospace for brutalist aesthetic
+
+[server]
+headless = true
+port = 8501
+
+[browser]
+gatherUsageStats = false
