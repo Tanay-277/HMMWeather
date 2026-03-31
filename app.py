@@ -26,11 +26,10 @@ st.set_page_config(
     page_title="HMM Weather Predictor",
     page_icon="☁️",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed" 
 )
 
-# Inject Brutalist CSS
-st.markdown(ui.BRUTALIST_CSS, unsafe_allow_html=True)
+
 
 # ============================================================================
 # SESSION STATE INITIALIZATION
@@ -52,82 +51,47 @@ if 'model_trained' not in st.session_state:
 # HEADER
 # ============================================================================
 
-st.title("⛈️ HMM WEATHER STATE PREDICTOR")
-st.markdown(
-    """
-    <div style='background-color: #1A1A1A; padding: 20px; border: 3px solid #333333; margin-bottom: 30px;'>
-    <p style='color: #CCCCCC; font-size: 16px; margin: 0;'>
-    PREDICT WEATHER STATES (STABLE, TRANSITIONAL, VOLATILE) USING HIDDEN MARKOV MODELS.
-    <br>BRUTALIST DARK INTERFACE • REAL-TIME TRAINING • VITERBI ALGORITHM • PROBABILISTIC FORECASTING
-    </p>
-    </div>
-    """,
-    unsafe_allow_html=True
-)
-
+# Clean, standard-sized header
+st.title("☁️ Weather State Predictor")
+st.markdown("Predict weather states (Stable, Transitional, Volatile) using Hidden Markov Models. Features real-time training, Viterbi algorithm pathing, and probabilistic forecasting.")
 # ============================================================================
 # SIDEBAR - CONTROLS
 # ============================================================================
 
-st.sidebar.title("⚙️ CONTROLS")
+# ============================================================================
+# MAIN CONTROLS SECTION
+# ============================================================================
 
-# --- Data Source Selection ---
-st.sidebar.subheader("📊 Data Source")
-
-data_source = st.sidebar.radio(
-    "SELECT DATA SOURCE:",
-    ["Generate Synthetic Data", "Upload CSV File"],
-    label_visibility="visible"
-)
-
-uploaded_data = None
-synthetic_days = 365
-
-if data_source == "Upload CSV File":
-    uploaded_file = st.sidebar.file_uploader(
-        "UPLOAD WEATHER CSV",
-        type=['csv'],
-        help="CSV must contain: Date, Temp, Humidity, Pressure, Precipitation"
-    )
-    uploaded_data = uploaded_file
-
-else:  # Synthetic data
-    synthetic_days = st.sidebar.slider(
-        "NUMBER OF DAYS:",
-        min_value=100,
-        max_value=730,
-        value=365,
-        step=50
-    )
+# Create the white-box container for controls
+with st.expander("🛠️ CONFIGURATION & MODEL CONTROLS", expanded=True):
+    # Two main columns as seen in the screenshot
+    col_left, col_right = st.columns(2)
     
-    if st.sidebar.button("🔄 GENERATE DATA", key="gen_data"):
-        st.session_state.generating_data = True
+    with col_left:
+        st.write("**Data Management**")
+        data_source = st.radio("Select Data Source:", ["Generate Synthetic Data", "Upload CSV File"], horizontal=True)
+        
+        # FIX: Initialize these variables so they always exist!
+        uploaded_data = None
+        synthetic_days = 365
+        
+        if data_source == "Upload CSV File":
+            uploaded_data = st.file_uploader("Upload Weather CSV", type=['csv'], label_visibility="collapsed")
+        else:
+            synthetic_days = st.slider("Number of Days to Simulate:", 100, 730, 365)
+            # Make sure this button actually triggers the data generation
+            if st.button("Generate Weather Data", use_container_width=True):
+                st.session_state.generating_data = True
 
-# --- City Selector (Metadata) ---
-st.sidebar.subheader("📍 Location")
-city = st.sidebar.selectbox(
-    "SELECT CITY (METADATA):",
-    ["New Delhi", "Mumbai", "Bangalore", "Chennai", "Kolkata", "Hyderabad", "Pune", "Ahmedabad"]
-)
-
-# --- Prediction Horizon ---
-st.sidebar.subheader("🔮 Prediction Settings")
-prediction_horizon = st.sidebar.slider(
-    "FORECAST HORIZON (DAYS):",
-    min_value=1,
-    max_value=5,
-    value=3,
-    step=1
-)
-
-# --- Model Training ---
-st.sidebar.subheader("🧠 Model Training")
-
-if st.sidebar.button("🚀 TRAIN MODEL", key="train_btn"):
-    st.session_state.train_requested = True
-
-st.sidebar.markdown("---")
-
+    with col_right:
+        st.write("**Prediction Settings**")
+        city = st.selectbox("Target Location (Metadata):", ["London", "Mumbai", "New York", "Tokyo"])
+        prediction_horizon = st.slider("Forecast Horizon (Days):", 1, 5, 2)
+        
+        st.write("") # Spacer
+        # The Blue Action Button
+        if st.button("🚀 Train Weather Model", use_container_width=True, type="primary"):
+            st.session_state.train_requested = True
 # ============================================================================
 # MAIN CONTENT
 # ============================================================================
@@ -191,27 +155,21 @@ if st.session_state.get('train_requested', False) and st.session_state.data_load
         
         st.success(f"✓ Model trained! Log-likelihood: {log_likelihood:.2f}")
 
+
 # --- DISPLAY SECTIONS ---
 if not st.session_state.data_loaded:
-    # Show instructions
-    st.markdown(
-        """
-        <div style='background-color: #1A1A1A; padding: 40px; border: 3px solid #FF3366; text-align: center;'>
-        <h2 style='color: #FFFFFF; border: none;'>👈 GET STARTED</h2>
-        <p style='color: #CCCCCC; font-size: 18px;'>
-        1. SELECT DATA SOURCE IN SIDEBAR<br>
-        2. GENERATE SYNTHETIC DATA OR UPLOAD CSV<br>
-        3. TRAIN THE HMM MODEL<br>
-        4. EXPLORE PREDICTIONS AND VISUALIZATIONS
-        </p>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+    # Professional Instructions
+    st.info("""
+    ### Welcome to the Weather Predictor
+    To begin, expand the **Configuration & Model Controls** section above:
+    1. Choose a **Data Source** (Synthetic or CSV).
+    2. Click **Generate** or **Upload**.
+    3. Click the blue **Train Weather Model** button.
+    """)
 
 else:
     # Show data preview
-    with st.expander("📋 DATA PREVIEW", expanded=False):
+    with st.expander("Data Preview", expanded=False):
         st.subheader("Raw Weather Data")
         st.dataframe(
             st.session_state.df_processed[['Date', 'Temp', 'Humidity', 'Pressure', 'Precipitation']].head(20),
@@ -229,50 +187,36 @@ else:
     # If model is trained, show predictions and visualizations
     if st.session_state.model_trained:
         
+        
         # --- METRIC CARDS ---
-        st.subheader("📊 MODEL METRICS")
+        st.subheader("Model Metrics")
         
-        col1, col2, col3, col4 = st.columns(4)
-        
-        # Get current prediction
+        # 1. First, calculate the predictions and define the variables!
         recent_obs = st.session_state.train_data[-30:]
         next_pred = st.session_state.hmm_model.predict_next_state(recent_obs, horizon=prediction_horizon)
         confidence = st.session_state.hmm_model.calculate_confidence(st.session_state.train_data)
         
-        with col1:
-            current_state = next_pred['current_state_name']
-            emoji = ui.STATE_EMOJIS.get(current_state, "🌈")
-            st.metric(
-                label="CURRENT STATE",
-                value=f"{emoji} {current_state}"
-            )
+        current_state = next_pred['current_state_name']
+        next_state = next_pred['prediction_names'][0]
+        next_prob = next_pred['probabilities'][0]
         
-        with col2:
-            next_state = next_pred['prediction_names'][0]
-            next_emoji = ui.STATE_EMOJIS.get(next_state, "🌈")
-            next_prob = next_pred['probabilities'][0]
-            st.metric(
-                label="NEXT DAY PREDICTION",
-                value=f"{next_emoji} {next_state}",
-                delta=f"{next_prob:.1%} confidence"
-            )
-        
-        with col3:
-            st.metric(
-                label="MODEL LOG-LIKELIHOOD",
-                value=f"{st.session_state.hmm_model.log_likelihood:.1f}"
-            )
-        
-        with col4:
-            st.metric(
-                label="PREDICTION CONFIDENCE",
-                value=f"{confidence:.1%}"
-            )
-        
-        st.markdown("---")
+        # 2. Now draw the columns using the variables we just defined
+        m1, m2, m3, m4 = st.columns(4)
+
+        with m1:
+            st.metric(label="CURRENT STATE", value=f"☀️ {current_state}")
+
+        with m2:
+            st.metric(label="NEXT DAY PREDICTION", value=f"☁️ {next_state}", delta=f"{next_prob:.0%}")
+
+        with m3:
+            st.metric(label="MODEL LOG-LIKELIHOOD", value=f"{st.session_state.hmm_model.log_likelihood:.2f}")
+
+        with m4:
+            st.metric(label="PREDICTION CONFIDENCE", value=f"{confidence:.1%}")
         
         # --- TRANSITION MATRIX HEATMAP ---
-        st.subheader("🔥 STATE TRANSITION HEATMAP")
+        st.subheader("State Transition Heatmap")
         
         trans_matrix = st.session_state.hmm_model.get_transition_matrix()
         
@@ -291,19 +235,19 @@ else:
         ))
         
         fig_heatmap.update_layout(
-            **ui.PLOTLY_TEMPLATE["layout"],
-            title="STATE TRANSITION PROBABILITY MATRIX",
-            xaxis_title="TO STATE",
-            yaxis_title="FROM STATE",
-            height=ui.HEATMAP_HEIGHT
+            template="plotly_white",
+            paper_bgcolor='rgba(0,0,0,0)',
+            plot_bgcolor='rgba(0,0,0,0)',
+            font=dict(color="#111111", size=14), 
+            title="State Transition Probability Analysis",
+            height=450
         )
-        
         st.plotly_chart(fig_heatmap, use_container_width=True)
         
         st.markdown("---")
         
         # --- VITERBI PATH VISUALIZATION ---
-        st.subheader("📈 VITERBI PATH (PREDICTED STATE SEQUENCE)")
+        st.subheader("Viterbi Path (Predicted Sequence)")
         
         # Predict states for training data
         predicted_states = st.session_state.hmm_model.predict_sequence(st.session_state.train_data[-100:])
@@ -332,16 +276,16 @@ else:
         ))
         
         fig_viterbi.update_layout(
-            **ui.PLOTLY_TEMPLATE["layout"],
-            title="HIDDEN STATE EVOLUTION (LAST 100 OBSERVATIONS)",
-            xaxis_title="TIME INDEX",
-            yaxis_title="HIDDEN STATE",
+            template="plotly_white",
+            title="Hidden State Evolution (Last 100 Observations)",
+            xaxis_title="Time Index",
+            yaxis_title="Hidden State",
             yaxis=dict(
                 tickmode='array',
                 tickvals=[0, 1, 2],
                 ticktext=WeatherHMM.STATE_NAMES
             ),
-            height=ui.CHART_HEIGHT
+            height=400
         )
         
         st.plotly_chart(fig_viterbi, use_container_width=True)
@@ -349,7 +293,7 @@ else:
         st.markdown("---")
         
         # --- MULTI-DAY FORECAST ---
-        st.subheader(f"🔮 {prediction_horizon}-DAY FORECAST")
+        st.subheader(f"☀️ {prediction_horizon}-Day Forecast")
         
         forecast_cols = st.columns(prediction_horizon)
         
@@ -360,17 +304,9 @@ else:
                 pred_prob = next_pred['probabilities'][i]
                 pred_emoji = ui.STATE_EMOJIS.get(pred_state, "🌈")
                 
-                st.markdown(
-                    f"""
-                    <div style='background-color: #1A1A1A; padding: 20px; border: 3px solid #333333; text-align: center;'>
-                    <h3 style='color: #FFFFFF; border: none; margin-bottom: 10px;'>DAY +{day_num}</h3>
-                    <p style='font-size: 48px; margin: 10px 0;'>{pred_emoji}</p>
-                    <p style='font-size: 24px; color: #00FF88; font-weight: 700;'>{pred_state}</p>
-                    <p style='font-size: 18px; color: #CCCCCC;'>{pred_prob:.1%}</p>
-                    </div>
-                    """,
-                    unsafe_allow_html=True
-                )
+                with st.container(border=True):
+                    st.subheader(f"Day +{day_num}")
+                    st.metric(label=f"{pred_emoji} {pred_state}", value=f"{pred_prob:.1%}")
         
         st.markdown("---")
         
@@ -432,13 +368,12 @@ else:
                 ))
                 
                 fig_confusion.update_layout(
-                    **ui.PLOTLY_TEMPLATE["layout"],
-                    title="CONFUSION MATRIX (TRUE VS PREDICTED)",
-                    xaxis_title="PREDICTED STATE",
-                    yaxis_title="TRUE STATE",
+                    template="plotly_white",
+                    title="Confusion Matrix (True vs Predicted)",
+                    xaxis_title="Predicted State",
+                    yaxis_title="True State",
                     height=500
                 )
-                
                 st.plotly_chart(fig_confusion, use_container_width=True)
             
             st.markdown("---")
@@ -491,7 +426,7 @@ else:
         st.markdown("---")
         
         # --- EXPORT SECTION ---
-        st.subheader("💾 EXPORT DATA")
+        st.subheader("Export Data")
         
         export_col1, export_col2, export_col3 = st.columns(3)
         
@@ -570,11 +505,11 @@ st.markdown("---")
 st.markdown(
     """
     <div style='text-align: center; color: #666666; padding: 20px;'>
-    <p style='font-size: 12px; letter-spacing: 0.2em;'>
-    BUILT WITH PYTHON • STREAMLIT • HMMLEARN • PLOTLY<br>
-    BRUTALIST DARK UI • HIDDEN MARKOV MODELS • VITERBI ALGORITHM
+    <p style='font-size: 13px; font-family: sans-serif;'>
+    Built with Python • Streamlit • HMMlearn • Plotly<br>
+    Analytical Weather Prediction • Viterbi Algorithm Integration
     </p>
     </div>
-    """,
+    """, 
     unsafe_allow_html=True
 )
