@@ -358,6 +358,19 @@ To run in Google Colab, combine all modules into a single cell:
 
 ---
 
+## 📌 Task Progress
+
+- [ ] Analyze requirements and map to code changes
+- [ ] Add additional weather variables (Surface Pressure, Relative Humidity, Wind Speed, Soil Moisture, Vapor Pressure Deficit)
+- [ ] Integrate external datasets (Climate Indices, Elevation)
+- [ ] Implement seasonality handling (seasonal HMMs)
+- [ ] Implement quantile binning for discretization
+- [ ] Add domain-specific event detection (monsoon transition)
+- [ ] Implement optimal hidden state selection (BIC/AIC)
+- [ ] Ensure Gaussian HMM is used for interpretability
+- [ ] Update/add tests for new features
+---
+
 ## 🐛 Troubleshooting
 
 ### Issue: "ModuleNotFoundError: No module named 'hmmlearn'"

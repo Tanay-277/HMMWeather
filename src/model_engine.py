@@ -4,14 +4,77 @@ Implements Hidden Markov Model training, prediction, and analytics using hmmlear
 """
 
 import numpy as np
-from typing import Dict, Tuple, Optional
+from typing import Dict, Tuple, Optional, Any
 from hmmlearn import hmm
 import warnings
 warnings.filterwarnings('ignore')
 
 
-class WeatherHMM:
-    """Hidden Markov Model for weather state prediction."""
+class WeatherGaussianHMM:
+    """Gaussian HMM for weather state prediction with continuous features."""
+
+    STATE_NAMES = ['Stable', 'Transitional', 'Volatile']
+
+    def __init__(self, n_states: int = 3, covariance_type: str = "full"):
+        self.n_states = n_states
+        self.model: Optional[hmm.GaussianHMM] = None
+        self.is_trained = False
+        self.log_likelihood = None
+        self.covariance_type = covariance_type
+
+    def train_model(self, X: np.ndarray) -> float:
+        """
+        Train the Gaussian HMM on continuous features.
+
+        Args:
+            X: 2D array of shape (n_samples, n_features)
+
+        Returns:
+            Log-likelihood of the trained model
+        """
+        self.model = hmm.GaussianHMM(
+            n_components=self.n_states,
+            covariance_type=self.covariance_type,
+            n_iter=200,
+            random_state=42,
+            verbose=False
+        )
+        self.model.fit(X)
+        self.log_likelihood = self.model.score(X)
+        self.is_trained = True
+        print(f"Gaussian HMM trained successfully")
+        print(f"  - States: {self.n_states}")
+        print(f"  - Log-likelihood: {self.log_likelihood:.2f}")
+        return self.log_likelihood
+
+    def predict_sequence(self, X: np.ndarray) -> np.ndarray:
+        """
+        Predict hidden state sequence using Viterbi algorithm.
+
+        Args:
+            X: 2D array of shape (n_samples, n_features)
+
+        Returns:
+            Array of predicted hidden states (0 to n_states-1)
+        """
+        if not self.is_trained:
+            raise ValueError("Model must be trained before prediction")
+        return self.model.predict(X)
+
+    def get_transition_matrix(self) -> np.ndarray:
+        if not self.is_trained:
+            raise ValueError("Model must be trained to get transition matrix")
+        return self.model.transmat_
+
+    def get_means(self) -> np.ndarray:
+        if not self.is_trained:
+            raise ValueError("Model must be trained to get means")
+        return self.model.means_
+
+    def get_covars(self) -> np.ndarray:
+        if not self.is_trained:
+            raise ValueError("Model must be trained to get covariances")
+        return self.model.covars_
     
     STATE_NAMES = ['Stable', 'Transitional', 'Volatile']
     
@@ -25,7 +88,7 @@ class WeatherHMM:
         """
         self.n_states = n_states
         self.n_observations = n_observations
-        self.model: Optional[hmm.MultinomialHMM] = None
+        self.model: Optional[hmm.CategoricalHMM] = None
         self.is_trained = False
         self.log_likelihood = None
         
@@ -47,12 +110,16 @@ class WeatherHMM:
         obs_reshaped = observations.reshape(-1, 1)
         
         # Create and configure model
-        self.model = hmm.MultinomialHMM(
+        # Use CategoricalHMM for single discrete observation per timestep.
+        self.model = hmm.CategoricalHMM(
             n_components=self.n_states,
-            n_iter=100,
+            n_iter=200,
             random_state=42,
             verbose=False
         )
+
+        # Set number of discrete symbols explicitly for stable behavior
+        self.model.n_features = self.n_observations
         
         # Train model
         self.model.fit(obs_reshaped)
@@ -61,7 +128,7 @@ class WeatherHMM:
         self.log_likelihood = self.model.score(obs_reshaped)
         self.is_trained = True
         
-        print(f"✓ HMM trained successfully")
+        print(f"HMM trained successfully")
         print(f"  - States: {self.n_states}")
         print(f"  - Observations: {self.n_observations}")
         print(f"  - Log-likelihood: {self.log_likelihood:.2f}")
@@ -116,47 +183,36 @@ class WeatherHMM:
         self,
         current_observations: np.ndarray,
         horizon: int = 1
-    ) -> Dict[str, any]:
+    ) -> Dict[str, Any]:
         """
-        Predict next N states based on current observation sequence.
-        
-        Args:
-            current_observations: Recent observation sequence
-            horizon: Number of steps to predict ahead (1-5 days)
-            
-        Returns:
-            Dictionary with predictions and probabilities
+        Improved: Predict next N states using full probability propagation.
+        For each step, propagate the state probability vector using the transition matrix.
+        The probability for each predicted state is the marginal probability, not just the max path.
         """
         if not self.is_trained:
             raise ValueError("Model must be trained before prediction")
-        
-        # Get current state from recent observations
+
         obs_reshaped = current_observations.reshape(-1, 1)
         current_state = self.model.predict(obs_reshaped)[-1]
-        
-        # Get transition matrix
+        n_states = self.n_states
         trans_matrix = self.get_transition_matrix()
-        
-        # Predict future states
+
+        # Start with one-hot vector for current state
+        state_prob = np.zeros(n_states)
+        state_prob[current_state] = 1.0
+
         predictions = []
         probabilities = []
-        state = current_state
-        
+
         for step in range(horizon):
-            # Get transition probabilities from current state
-            next_state_probs = trans_matrix[state]
-            
-            # Most likely next state
-            next_state = np.argmax(next_state_probs)
-            confidence = next_state_probs[next_state]
-            
+            # Propagate state probabilities
+            state_prob = state_prob @ trans_matrix
+            # Most probable state and its marginal probability
+            next_state = int(np.argmax(state_prob))
+            prob = float(state_prob[next_state])
             predictions.append(next_state)
-            probabilities.append(confidence)
-            
-            # Update state for next iteration
-            state = next_state
-        
-        # Format results
+            probabilities.append(prob)
+
         results = {
             'current_state': int(current_state),
             'current_state_name': self.STATE_NAMES[current_state],
@@ -165,7 +221,6 @@ class WeatherHMM:
             'probabilities': probabilities,
             'horizon': horizon
         }
-        
         return results
     
     def calculate_confidence(self, observations: np.ndarray) -> float:
@@ -255,7 +310,7 @@ class WeatherHMM:
             'confusion_matrix': confusion
         }
     
-    def get_model_summary(self) -> Dict[str, any]:
+    def get_model_summary(self) -> Dict[str, Any]:
         """
         Get comprehensive model summary.
         
@@ -284,6 +339,58 @@ class WeatherHMM:
             'self_transition_probs': diagonal_probs
         }
 
+
+    @staticmethod
+    def select_optimal_states(observations: np.ndarray, n_range=(2, 6), criterion="bic", max_iter=200, random_state=42) -> Dict[str, Any]:
+        """
+        Fit HMMs with N=2 to N=6 states and select the optimal N using BIC or AIC.
+
+        Args:
+            observations: Encoded observation sequence
+            n_range: Tuple (min, max) for number of states to try (inclusive)
+            criterion: "bic" or "aic"
+            max_iter: Maximum iterations for training
+            random_state: Random seed
+
+        Returns:
+            Dict with best_n, scores, and all model fits
+        """
+        from hmmlearn import hmm
+
+        scores = []
+        models = []
+        obs_reshaped = observations.reshape(-1, 1)
+        n_obs = len(np.unique(observations))
+        n_samples = len(observations)
+
+        for n in range(n_range[0], n_range[1] + 1):
+            model = hmm.CategoricalHMM(
+                n_components=n,
+                n_iter=max_iter,
+                random_state=random_state,
+                verbose=False
+            )
+            model.n_features = n_obs
+            model.fit(obs_reshaped)
+            logL = model.score(obs_reshaped)
+            n_params = n * (n - 1) + n * n_obs - 1
+            bic = -2 * logL + n_params * np.log(n_samples)
+            aic = -2 * logL + 2 * n_params
+            models.append(model)
+            scores.append({"n": n, "bic": bic, "aic": aic, "logL": logL})
+
+        if criterion == "bic":
+            best = min(scores, key=lambda x: x["bic"])
+        else:
+            best = min(scores, key=lambda x: x["aic"])
+
+        return {
+            "best_n": best["n"],
+            "scores": scores,
+            "criterion": criterion,
+            "best_score": best[criterion],
+            "models": models
+        }
 
 # Example usage
 if __name__ == "__main__":

@@ -42,11 +42,11 @@ COLORS: Dict[str, str] = {
 
 BRUTALIST_CSS: str = """
 <style>
-    /* Global Brutalist Overrides */
-    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400,700&display=swap');
+    /* Import clean Google font */
+    @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
     
     * {
-        font-family: 'Space Mono', 'Courier New', monospace !important;
+        font-family: 'Roboto', 'Arial', sans-serif !important;
     }
     
     /* Remove all rounded corners */
@@ -206,21 +206,9 @@ BRUTALIST_CSS: str = """
 # EMOJI MAPPINGS FOR WEATHER STATES
 # ============================================================================
 
-STATE_EMOJIS: Dict[str, str] = {
-    "Stable": "☀️",
-    "Transitional": "🌧️",
-    "Volatile": "☁️",
-}
+STATE_EMOJIS: Dict[str, str] = {}
 
-WEATHER_EMOJIS: Dict[str, str] = {
-    "Cold": "❄️",
-    "Mild": "🌤️",
-    "Hot": "🔥",
-    "Low_Humidity": "🌵",
-    "High_Humidity": "💧",
-    "Rain": "🌧️",
-    "No_Rain": "☀️",
-}
+WEATHER_EMOJIS: Dict[str, str] = {}
 
 # ============================================================================
 # LAYOUT CONSTANTS
