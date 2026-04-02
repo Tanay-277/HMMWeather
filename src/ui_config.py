@@ -1,203 +1,354 @@
 """
-UI Configuration for Brutalist Dark Theme
+UI Configuration for Clean Modern Theme
 Contains colors, CSS styles, and layout constants.
 """
 
 from typing import Dict
 
 # ============================================================================
-# COLOR PALETTE - Brutalist Dark Theme
+# COLOR PALETTE - Clean Modern Theme
 # ============================================================================
 
 COLORS: Dict[str, str] = {
     # Base
-    "background": "#0A0A0A",         # Near-black
-    "surface": "#1A1A1A",            # Dark gray cards
-    "surface_light": "#2A2A2A",      # Slightly lighter surface
+    "background": "#FAFBFC",         # Soft white
+    "surface": "#FFFFFF",            # Pure white cards
+    "surface_light": "#F6F8FA",      # Light gray background
     
     # Text
-    "text_primary": "#FFFFFF",       # Stark white
-    "text_secondary": "#CCCCCC",     # Light gray
-    "text_muted": "#666666",         # Muted gray
+    "text_primary": "#1A202C",       # Dark charcoal
+    "text_secondary": "#4A5568",     # Medium gray
+    "text_muted": "#A0AEC0",         # Light gray
     
     # Accents
-    "accent_pink": "#FF3366",        # Bold pink/red
-    "accent_green": "#00FF88",       # Neon green
-    "accent_blue": "#00CCFF",        # Neon blue
-    "accent_yellow": "#FFFF00",      # Bright yellow
+    "accent_primary": "#6366F1",     # Indigo
+    "accent_secondary": "#8B5CF6",   # Purple
+    "accent_success": "#10B981",     # Green
+    "accent_warning": "#F59E0B",     # Amber
+    "accent_danger": "#EF4444",      # Red
+    "accent_info": "#3B82F6",        # Blue
     
     # States
-    "stable": "#00FF88",             # Green = Stable weather
-    "transitional": "#FFFF00",       # Yellow = Changing
-    "volatile": "#FF3366",           # Red = Volatile
+    "stable": "#10B981",             # Green = Stable weather
+    "transitional": "#F59E0B",       # Amber = Changing
+    "volatile": "#EF4444",           # Red = Volatile
     
     # Borders
-    "border": "#333333",             # Subtle border
-    "border_bright": "#FFFFFF",      # High contrast border
+    "border": "#E2E8F0",             # Subtle border
+    "border_focus": "#6366F1",       # Focus border
 }
 
 # ============================================================================
-# BRUTALIST CSS INJECTION
+# MODERN CSS INJECTION
 # ============================================================================
 
 BRUTALIST_CSS: str = """
 <style>
-    /* Import clean Google font */
-    @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
+    /* Import Geist fonts from CDN */
+    @import url('https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5.0.3/index.css');
+    @import url('https://cdn.jsdelivr.net/npm/@fontsource/geist-mono@5.0.3/index.css');
     
     * {
-        font-family: 'Roboto', 'Arial', sans-serif !important;
+        font-family: 'Geist Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
     }
     
-    /* Remove all rounded corners */
-    .stButton button,
-    .stSelectbox,
-    .stSlider,
-    .stTextInput,
-    .stFileUploader,
-    div[data-testid="stMetricValue"],
-    div[data-testid="stMetricLabel"] {
-        border-radius: 0 !important;
+    /* Monospace for code and data outputs */
+    code, pre, .stCodeBlock, .stDataFrame, .stMetricValue {
+        font-family: 'Geist Mono', 'Consolas', 'Monaco', monospace !important;
     }
     
     /* Main container */
     .main {
-        background-color: #0A0A0A;
-        color: #FFFFFF;
+        background-color: #FAFBFC;
+        color: #1A202C;
     }
     
-    /* Headers - ALL CAPS & BOLD */
-    h1, h2, h3 {
-        text-transform: uppercase;
-        font-weight: 700 !important;
-        letter-spacing: 0.1em;
-        border-bottom: 2px solid #FF3366;
-        padding-bottom: 10px;
-        margin-bottom: 20px;
-    }
-    
+    /* Headers - Clean & Modern */
     h1 {
-        font-size: 48px !important;
-        color: #FFFFFF;
+        font-size: 2.5rem !important;
+        font-weight: 700 !important;
+        color: #1A202C;
+        margin-bottom: 0.5rem !important;
+        letter-spacing: -0.02em;
     }
     
     h2 {
-        font-size: 32px !important;
-        color: #FFFFFF;
+        font-size: 1.875rem !important;
+        font-weight: 600 !important;
+        color: #1A202C;
+        margin-top: 2rem !important;
+        margin-bottom: 1rem !important;
+        letter-spacing: -0.01em;
     }
     
     h3 {
-        font-size: 24px !important;
-        color: #CCCCCC;
+        font-size: 1.25rem !important;
+        font-weight: 600 !important;
+        color: #4A5568;
+        margin-bottom: 0.75rem !important;
     }
     
-    /* Metric Cards - Brutalist Boxes */
+    /* Metric Cards - Clean & Elevated */
     div[data-testid="stMetricValue"] {
-        font-size: 42px !important;
-        font-weight: 700 !important;
-        color: #00FF88;
-        background-color: #1A1A1A;
-        border: 3px solid #333333;
-        padding: 20px;
-        box-shadow: 5px 5px 0px #FF3366;
+        font-size: 2rem !important;
+        font-weight: 600 !important;
+        color: #1A202C;
+        font-family: 'Geist Mono', 'Consolas', monospace !important;
     }
     
     div[data-testid="stMetricLabel"] {
-        font-size: 14px !important;
-        text-transform: uppercase;
-        letter-spacing: 0.15em;
-        color: #CCCCCC;
-        background-color: #1A1A1A;
-        border: 2px solid #333333;
-        padding: 10px;
+        font-size: 0.875rem !important;
+        font-weight: 500 !important;
+        color: #4A5568;
+        text-transform: none !important;
     }
     
-    /* Buttons - Raw & Bold */
+    div[data-testid="metric-container"] {
+        background-color: #FFFFFF;
+        padding: 1.5rem;
+        border-radius: 12px;
+        border: 1px solid #E2E8F0;
+        box-shadow: none;
+        transition: all 0.2s ease;
+    }
+    
+    div[data-testid="metric-container"]:hover {
+        box-shadow: none;
+        border-color: #6366F1;
+    }
+    
+    /* Buttons - Modern & Smooth */
     .stButton button {
-        background-color: #1A1A1A;
+        background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
         color: #FFFFFF;
-        border: 3px solid #FF3366;
-        font-size: 16px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.1em;
-        padding: 15px 30px;
-        transition: all 0.2s;
-        box-shadow: 4px 4px 0px #FF3366;
+        border: none;
+        border-radius: 8px;
+        font-size: 0.875rem;
+        font-weight: 500;
+        padding: 0.625rem 1.5rem;
+        transition: all 0.2s ease;
+        box-shadow: none;
     }
     
     .stButton button:hover {
-        background-color: #FF3366;
-        color: #0A0A0A;
-        transform: translate(2px, 2px);
-        box-shadow: 2px 2px 0px #FF3366;
+        transform: translateY(-1px);
+        box-shadow: none;
     }
     
-    /* Sidebar - Stark Contrast */
-    section[data-testid="stSidebar"] {
-        background-color: #0A0A0A;
-        border-right: 3px solid #FFFFFF;
+    .stButton button:active {
+        transform: translateY(0);
     }
     
-    section[data-testid="stSidebar"] h1,
-    section[data-testid="stSidebar"] h2,
-    section[data-testid="stSidebar"] h3 {
-        color: #FFFFFF;
-        border-bottom: 2px solid #00FF88;
+    /* Download Buttons - Subtle */
+    .stDownloadButton button {
+        background-color: #F6F8FA;
+        color: #1A202C;
+        border: 1px solid #E2E8F0;
+        border-radius: 8px;
+        font-size: 0.875rem;
+        font-weight: 500;
+        padding: 0.625rem 1.25rem;
+        transition: all 0.2s ease;
     }
     
-    /* Dividers - Heavy Lines */
+    .stDownloadButton button:hover {
+        background-color: #FFFFFF;
+        border-color: #6366F1;
+        color: #6366F1;
+    }
+    
+    /* Dividers - Subtle */
     hr {
         border: none;
-        border-top: 3px solid #333333;
-        margin: 30px 0;
+        border-top: 1px solid #E2E8F0;
+        margin: 2rem 0;
     }
     
-    /* Tables - Grid Layout */
+    /* Tables - Clean Grid */
     table {
         border-collapse: collapse;
-        border: 3px solid #333333;
+        border: 1px solid #E2E8F0;
+        border-radius: 8px;
+        overflow: hidden;
     }
     
     th {
-        background-color: #1A1A1A;
-        color: #FFFFFF;
-        text-transform: uppercase;
-        letter-spacing: 0.1em;
-        border: 2px solid #333333;
-        padding: 15px;
-        font-weight: 700;
+        background-color: #F6F8FA;
+        color: #1A202C;
+        font-weight: 600;
+        font-size: 0.875rem;
+        border: 1px solid #E2E8F0;
+        padding: 0.75rem 1rem;
     }
     
     td {
-        border: 1px solid #333333;
-        padding: 12px;
-        background-color: #0A0A0A;
-        color: #CCCCCC;
+        border: 1px solid #E2E8F0;
+        padding: 0.75rem 1rem;
+        background-color: #FFFFFF;
+        color: #4A5568;
+        font-size: 0.875rem;
     }
     
-    /* File Uploader */
+    /* File Uploader - Clean & Inviting */
     div[data-testid="stFileUploader"] {
-        border: 3px dashed #FF3366;
-        background-color: #1A1A1A;
-        padding: 30px;
+        border: 2px dashed #CBD5E0;
+        background-color: #F6F8FA;
+        padding: 2rem;
+        border-radius: 12px;
+        transition: all 0.2s ease;
     }
     
-    /* Sliders */
-    .stSlider > div > div > div {
-        background-color: #FF3366;
+    div[data-testid="stFileUploader"]:hover {
+        border-color: #6366F1;
+        background-color: #FFFFFF;
     }
     
-    /* Expanders - Boxed */
+    /* Expanders - Card Style */
     div[data-testid="stExpander"] {
-        border: 2px solid #333333;
-        background-color: #1A1A1A;
+        border: 1px solid #E2E8F0;
+        background-color: #FFFFFF;
+        border-radius: 12px;
+        box-shadow: none;
+        margin-bottom: 1rem;
     }
     
-    /* Remove default Streamlit padding */
+    div[data-testid="stExpander"] summary {
+        font-weight: 500;
+        color: #1A202C;
+    }
+    
+    /* Fix expander arrow visibility */
+    div[data-testid="stExpander"] details summary svg {
+        width: 16px;
+        height: 16px;
+        stroke: #1A202C !important;
+        stroke-width: 2 !important;
+        fill: none !important;
+    }
+    
+    div[data-testid="stExpander"] details[open] summary svg {
+        transform: rotate(90deg);
+    }
+    
+    /* Inputs - Clean & Focused */
+    .stSelectbox > div > div,
+    .stTextInput > div > div > input,
+    .stDateInput > div > div > input {
+        border-radius: 8px;
+        border: 1px solid #E2E8F0;
+        background-color: #FFFFFF;
+    }
+    
+    .stSelectbox > div > div:focus-within,
+    .stTextInput > div > div:focus-within,
+    .stDateInput > div > div:focus-within {
+        border-color: #6366F1;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+    
+    /* Sliders - Modern */
+    .stSlider > div > div > div {
+        background-color: #6366F1;
+    }
+    
+    /* Radio Buttons - Clean */
+    .stRadio > div {
+        gap: 1rem;
+    }
+    
+    .stRadio > div > label {
+        background-color: #F6F8FA;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        border: 1px solid #E2E8F0;
+        transition: all 0.2s ease;
+    }
+    
+    .stRadio > div > label:hover {
+        border-color: #6366F1;
+        background-color: #FFFFFF;
+    }
+    
+    /* Date Input - Clean */
+    .stDateInput > div > div > input {
+        border-radius: 8px;
+        border: 1px solid #E2E8F0;
+        padding: 0.625rem 0.75rem;
+        font-family: 'Geist Mono', 'Consolas', monospace !important;
+    }
+    
+    /* Caption text - subtle */
+    .stCaption {
+        color: #A0AEC0;
+        font-size: 0.875rem;
+    }
+    
+    /* Remove excessive padding */
     .block-container {
-        padding-top: 2rem;
-        padding-bottom: 2rem;
+        padding-top: 3rem;
+        padding-bottom: 3rem;
+        max-width: 1200px;
+    }
+    
+    /* Info/Warning/Error boxes */
+    .stAlert {
+        border-radius: 8px;
+        border-left: none;
+        border: 1px solid #E2E8F0;
+    }
+    
+    /* Tabs - Clean */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 0.5rem;
+    }
+    
+    .stTabs [data-baseweb="tab"] {
+        border-radius: 8px;
+        padding: 0.5rem 1rem;
+        font-weight: 500;
+    }
+    
+    /* Success state color */
+    .success-text {
+        color: #10B981;
+    }
+    
+    /* Warning state color */
+    .warning-text {
+        color: #F59E0B;
+    }
+    
+    /* Danger state color */
+    .danger-text {
+        color: #EF4444;
+    }
+    
+    /* Container with border improvements */
+    div[data-testid="stVerticalBlock"] > div:has(> div[data-testid="stVerticalBlock"]) {
+        gap: 1rem;
+    }
+    
+    /* Spinner - Modern */
+    .stSpinner > div {
+        border-color: #6366F1 !important;
+    }
+    
+    /* File uploader label */
+    .stFileUploader label {
+        font-weight: 500;
+        color: #1A202C;
+    }
+    
+    /* Better spacing for columns */
+    div[data-testid="column"] {
+        padding: 0.5rem;
+    }
+    
+    /* Selectbox improvements */
+    .stSelectbox label {
+        font-weight: 500;
+        color: #1A202C;
+        font-size: 0.875rem;
     }
 </style>
 """
@@ -228,29 +379,33 @@ COL_RATIO_METRICS: tuple = (1, 1, 1, 1)  # Four equal metric cards
 
 PLOTLY_TEMPLATE: Dict = {
     "layout": {
-        "paper_bgcolor": COLORS["background"],
+        "paper_bgcolor": COLORS["surface"],
         "plot_bgcolor": COLORS["surface"],
         "font": {
-            "family": "Space Mono, monospace",
+            "family": "Geist Sans, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
             "color": COLORS["text_primary"],
-            "size": 14,
+            "size": 13,
         },
         "title": {
             "font": {
-                "size": 24,
+                "size": 18,
                 "color": COLORS["text_primary"],
-                "family": "Space Mono, monospace",
+                "family": "Inter, sans-serif",
             }
         },
         "xaxis": {
             "gridcolor": COLORS["border"],
-            "linecolor": COLORS["border_bright"],
+            "linecolor": COLORS["border"],
             "tickfont": {"color": COLORS["text_secondary"]},
+            "showgrid": True,
+            "zeroline": False,
         },
         "yaxis": {
             "gridcolor": COLORS["border"],
-            "linecolor": COLORS["border_bright"],
+            "linecolor": COLORS["border"],
             "tickfont": {"color": COLORS["text_secondary"]},
+            "showgrid": True,
+            "zeroline": False,
         },
         "coloraxis": {
             "colorbar": {
@@ -261,9 +416,10 @@ PLOTLY_TEMPLATE: Dict = {
     }
 }
 
-# Colorscale for heatmaps (dark to neon)
+# Colorscale for heatmaps (clean gradient)
 HEATMAP_COLORSCALE: list = [
-    [0.0, COLORS["surface"]],
-    [0.5, COLORS["accent_blue"]],
-    [1.0, COLORS["accent_pink"]],
+    [0.0, "#F6F8FA"],
+    [0.3, "#93C5FD"],
+    [0.6, "#6366F1"],
+    [1.0, "#4F46E5"],
 ]

@@ -1,17 +1,17 @@
 [theme]
-# Professional Action Blue
-primaryColor = "#0066FF" 
+# Modern Indigo Primary
+primaryColor = "#6366F1" 
 
-# Clean White Background
-backgroundColor = "#FFFFFF" 
+# Soft White Background
+backgroundColor = "#FAFBFC" 
 
-# Soft Gray for containers/cards (matches your screenshot)
-secondaryBackgroundColor = "#F0F2F6" 
+# Clean White for cards
+secondaryBackgroundColor = "#FFFFFF" 
 
-# Deep Black for crisp typography
-textColor = "#111111" 
+# Charcoal for typography
+textColor = "#1A202C" 
 
-# Standard modern font stack
+# Modern sans-serif font
 font = "sans serif"
 
 [server]

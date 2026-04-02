@@ -8,7 +8,7 @@ echo "╚═══════════════════════�
 echo ""
 
 # Check if virtual environment exists
-if [ ! -f "venv/bin/activate" ]; then
+if [ ! -f "venv/Scripts/activate" ]; then
     echo "❌ Virtual environment not found!"
     echo ""
     echo "Please run ./setup.sh first to create the environment."
@@ -18,7 +18,7 @@ fi
 
 # Activate virtual environment
 echo "[1/2] Activating virtual environment..."
-source venv/bin/activate
+source venv/Scripts/activate
 
 # Run Streamlit app
 echo "[2/2] Starting Streamlit application..."

@@ -68,35 +68,64 @@ if 'model_trained' not in st.session_state:
     st.session_state.model_trained = False
 
 # ============================================================================
+# INJECT CUSTOM CSS
+# ============================================================================
+
+st.markdown(ui.BRUTALIST_CSS, unsafe_allow_html=True)
+
+# ============================================================================
 # HEADER
 # ============================================================================
 
 from datetime import datetime
 
-st.title("Weather Regime Change Detection and Forecasting (PGM Project)")
+# Hero Section
 st.markdown(
     """
-    **PGM Project Context:**  
-    This project applies Probabilistic Graphical Models (PGMs) to real-world weather data.  
-    We use a Hidden Markov Model (HMM)—a classic PGM—to model hidden weather regimes and their transitions over time.
-
-    **Problem Statement:**  
-    Sudden shifts in weather regimes (e.g., from stable to volatile) can impact agriculture, energy, and daily planning.  
-    The goal is to detect regime changes and forecast future weather states using interpretable probabilistic methods.
-
-    **PGM Solution:**  
-    - The HMM is a directed graphical model with latent (hidden) states and observed variables.
-    - Weather observations (temperature, humidity, pressure, precipitation) are discretized and modeled as emissions.
-    - The HMM learns transition probabilities between hidden regimes (Stable, Transitional, Volatile).
-    - The Viterbi algorithm infers the most likely sequence of hidden states.
-    - Probabilistic forecasts and regime change analytics are provided.
-
-    **Use Case:**  
-    - Identify periods of stable, transitional, or volatile weather for risk management.
-    - Support operational decisions in agriculture, utilities, and event planning.
-    - Demonstrate interpretable, probabilistic forecasting using open data.
-    """
+    <div style='background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%); padding: 48px 32px; border-radius: 16px; margin-bottom: 32px;'>
+        <h1 style='color: white; margin: 0; font-size: 2.5rem; font-weight: 700; letter-spacing: -0.02em;'>
+            Weather Regime Change Detection
+        </h1>
+        <p style='color: rgba(255,255,255,0.9); margin-top: 12px; font-size: 1.125rem; font-weight: 400;'>
+            Probabilistic forecasting using Hidden Markov Models
+        </p>
+    </div>
+    """,
+    unsafe_allow_html=True
 )
+
+# Info Cards
+col1, col2 = st.columns(2)
+
+with col1:
+    st.markdown(
+        """
+        <div style='background: #FFFFFF; padding: 24px; border-radius: 12px; border: 1px solid #E2E8F0;'>
+            <h3 style='color: #1A202C; margin: 0 0 12px 0; font-size: 1.125rem; font-weight: 600;'>Problem Statement</h3>
+            <p style='color: #4A5568; margin: 0; font-size: 0.875rem; line-height: 1.6;'>
+                Sudden weather regime shifts impact agriculture, energy, and planning. 
+                This system detects regime changes and forecasts future states using interpretable probabilistic methods.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+with col2:
+    st.markdown(
+        """
+        <div style='background: #FFFFFF; padding: 24px; border-radius: 12px; border: 1px solid #E2E8F0;'>
+            <h3 style='color: #1A202C; margin: 0 0 12px 0; font-size: 1.125rem; font-weight: 600;'>PGM Approach</h3>
+            <p style='color: #4A5568; margin: 0; font-size: 0.875rem; line-height: 1.6;'>
+                Hidden Markov Model learns transition probabilities between weather regimes (Stable, Transitional, Volatile). 
+                Viterbi algorithm infers the most likely sequence of hidden states.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+st.markdown("<div style='margin-bottom: 24px;'></div>", unsafe_allow_html=True)
 
 # Display current date and time for all locations
 import pytz
@@ -125,23 +154,23 @@ def render_live_time(selected_city):
     now_utc = dt.datetime.utcnow()
     st.markdown(
         f'''
-        <div style="background: #f7f7fa; border: 1px solid #e0e0e0; border-radius: 8px; padding: 18px 24px; margin-bottom: 18px;">
-            <span style="font-size: 18px; font-weight: 700; color: #333;">Current Date and Time</span>
-            <table style="width: 100%; margin-top: 10px; border-collapse: collapse;">
+        <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 20px 24px; margin-bottom: 20px;">
+            <span style="font-size: 16px; font-weight: 600; color: #1A202C;">Current Date and Time</span>
+            <table style="width: 100%; margin-top: 12px; border-collapse: collapse;">
                 <thead>
-                    <tr style="background: #f0f0f0;">
-                        <th style="text-align: left; padding: 6px 18px; color: #666;">City</th>
-                        <th style="text-align: left; padding: 6px 18px; color: #666;">Local Date & Time</th>
-                        <th style="text-align: left; padding: 6px 18px; color: #666;">Timezone</th>
-                        <th style="text-align: left; padding: 6px 18px; color: #666;">UTC Time</th>
+                    <tr style="background: #F6F8FA;">
+                        <th style="text-align: left; padding: 8px 16px; color: #4A5568; font-weight: 500; font-size: 14px;">City</th>
+                        <th style="text-align: left; padding: 8px 16px; color: #4A5568; font-weight: 500; font-size: 14px;">Local Date & Time</th>
+                        <th style="text-align: left; padding: 8px 16px; color: #4A5568; font-weight: 500; font-size: 14px;">Timezone</th>
+                        <th style="text-align: left; padding: 8px 16px; color: #4A5568; font-weight: 500; font-size: 14px;">UTC Time</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
-                        <td style='padding: 6px 18px; font-weight: 600; color: #222;'>{selected_city}</td>
-                        <td style='padding: 6px 18px; color: #444;'>{now_local.strftime('%Y-%m-%d %H:%M:%S')}</td>
-                        <td style='padding: 6px 18px; color: #888;'>{tz}</td>
-                        <td style='padding: 6px 18px; color: #444;'>{now_utc.strftime('%Y-%m-%d %H:%M:%S')}</td>
+                        <td style='padding: 8px 16px; font-weight: 600; color: #1A202C;'>{selected_city}</td>
+                        <td style='padding: 8px 16px; color: #4A5568;'>{now_local.strftime('%Y-%m-%d %H:%M:%S')}</td>
+                        <td style='padding: 8px 16px; color: #4A5568;'>{tz}</td>
+                        <td style='padding: 8px 16px; color: #4A5568;'>{now_utc.strftime('%Y-%m-%d %H:%M:%S')}</td>
                     </tr>
                 </tbody>
             </table>
@@ -159,31 +188,34 @@ def render_live_time(selected_city):
 # MAIN CONTROLS SECTION
 # ============================================================================
 
-# Create the white-box container for controls
-with st.expander("Configuration and Model Controls", expanded=True):
-    col_left, col_right = st.columns(2)
-
-    # Live time display for selected location and UTC
-    # Always use the current value from the selectbox for location_name
+# Create the configuration container
+with st.expander("⚙️ Configuration and Model Controls", expanded=True):
+    
+    # Location options dictionary
     location_options = {
         "London": (51.5072, -0.1276),
         "Mumbai": (19.0760, 72.8777),
         "New York": (40.7128, -74.0060),
         "Tokyo": (35.6762, 139.6503),
     }
-
-    # Data Management section
-    with col_left:
-        st.write("**Data Management**")
-        data_source = st.radio(
-            "Select Data Source:",
-            ["Open-Meteo Historical API", "Upload Academic CSV"],
-            horizontal=True
-        )
-
-        uploaded_data = None
-
-        if data_source == "Upload Academic CSV":
+    
+    # Data Source Selection First
+    st.markdown("### 📊 Data Source")
+    data_source = st.radio(
+        "Choose your data source:",
+        ["Open-Meteo Historical API", "Upload Academic CSV"],
+        horizontal=True
+    )
+    
+    st.markdown("<div style='margin: 24px 0;'></div>", unsafe_allow_html=True)
+    
+    uploaded_data = None
+    
+    if data_source == "Upload Academic CSV":
+        # CSV Upload Section
+        col_info, col_upload = st.columns([2, 1])
+        
+        with col_info:
             st.markdown(
                 """
                 **CSV Template Required:**  
@@ -193,103 +225,127 @@ with st.expander("Configuration and Model Controls", expanded=True):
                 - `Humidity` (%)
                 - `Pressure` (hPa)
                 - `Precipitation` (mm)
-
-                Example:
-
-                | Date       | Temp | Humidity | Pressure | Precipitation |
-                |------------|------|----------|----------|---------------|
-                | 2023-01-01 | 12.5 | 80       | 1012     | 0.0           |
-                | 2023-01-02 | 13.1 | 78       | 1010     | 0.2           |
                 """
             )
+        
+        with col_upload:
             uploaded_data = st.file_uploader(
                 "Upload Weather CSV",
                 type=["csv"],
                 label_visibility="collapsed"
             )
+            
+    else:
+        # Open-Meteo API Section
+        # MAP FIRST (above selections)
+        st.markdown("### 🗺️ Select Location")
+        st.caption("Click on a marker to select a location or use the dropdown below")
+        
+        import streamlit_folium
+        import folium
+        
+        # Get current location
+        location_keys = list(location_options.keys())
+        default_index = 0
+        if "pending_location" in st.session_state:
+            try:
+                default_index = location_keys.index(st.session_state["pending_location"])
+            except ValueError:
+                default_index = 0
+            del st.session_state["pending_location"]
+        
+        # Use session state to get location_name or default to first
+        if "location_select" in st.session_state:
+            location_name = st.session_state["location_select"]
         else:
-            # Only one selectbox for location, used for both time and dataset
-            # Always use selectbox, but update its default if pending_location is set
-            location_keys = list(location_options.keys())
-            default_index = 0
-            if "pending_location" in st.session_state:
-                try:
-                    default_index = location_keys.index(st.session_state["pending_location"])
-                except ValueError:
-                    default_index = 0
-                del st.session_state["pending_location"]
-            location_name = st.selectbox("Open-Meteo Location:", location_keys, index=default_index, key="location_select")
+            location_name = location_keys[default_index]
+        
+        lat, lon = location_options[location_name]
+        
+        # Interactive Map
+        m = folium.Map(location=[lat, lon], zoom_start=2, tiles="CartoDB positron")
+        
+        for city, (clat, clon) in location_options.items():
+            if city == location_name:
+                folium.Marker(
+                    [clat, clon],
+                    popup=f"<b>{city}</b><br>Selected Location",
+                    icon=folium.Icon(color="red", icon="star")
+                ).add_to(m)
+                folium.CircleMarker([clat, clon], radius=20, color="#EF4444", fill=True, fill_opacity=0.2, weight=2).add_to(m)
+            else:
+                folium.Marker(
+                    [clat, clon],
+                    popup=f"<b>{city}</b><br>Click to select",
+                    icon=folium.Icon(color="blue", icon="info-sign"),
+                    tooltip=f"Click to select {city}"
+                ).add_to(m)
+        
+        map_data = streamlit_folium.st_folium(m, width=None, height=400, returned_objects=["last_object_clicked"])
+        
+        if map_data and map_data.get("last_object_clicked"):
+            clicked_lat = map_data["last_object_clicked"]["lat"]
+            clicked_lon = map_data["last_object_clicked"]["lng"]
+            for city, (clat, clon) in location_options.items():
+                if abs(clicked_lat - clat) < 0.1 and abs(clicked_lon - clon) < 0.1 and city != location_name:
+                    st.session_state["pending_location"] = city
+                    st.rerun()
+                    break
+        
+        st.markdown("<div style='margin: 24px 0;'></div>", unsafe_allow_html=True)
+        
+        # NOW SELECTIONS BELOW THE MAP
+        col_left, col_right = st.columns(2)
+        
+        with col_left:
+            st.markdown("### 📍 Location & Time Range")
+            
+            # Location selectbox
+            location_name = st.selectbox(
+                "Location:",
+                location_keys,
+                index=default_index,
+                key="location_select"
+            )
             lat, lon = location_options[location_name]
-
+            
             # Live time display for selected location and UTC (always in sync)
             try:
                 render_live_time(location_name)
             except Exception:
                 pass
-
+            
+            # Date inputs
             default_end = date.today() - timedelta(days=5)
             default_start = default_end - timedelta(days=365)
-
+            
             start_date = st.date_input("Start Date", value=default_start, max_value=default_end)
             end_date = st.date_input("End Date", value=default_end, min_value=start_date, max_value=default_end)
-
-            fetch_col, map_col = st.columns([1, 2])
-            with fetch_col:
-                if st.button("Fetch Open-Meteo Dataset", use_container_width=True, key="fetch_btn"):
-                    st.session_state.fetch_requested = True
-                    st.session_state.fetch_params = {
-                        "location_name": location_name,
-                        "latitude": lat,
-                        "longitude": lon,
-                        "start_date": start_date.isoformat(),
-                        "end_date": end_date.isoformat(),
-                    }
-            with map_col:
-                st.markdown("#### Reference Map (OpenStreetMap Markers)")
-                import streamlit_folium
-                import folium
-
-                def on_marker_click(city):
-                    st.session_state["location_select"] = city
-
-                m = folium.Map(location=[lat, lon], zoom_start=3, tiles="OpenStreetMap")
-                for city, (clat, clon) in location_options.items():
-                    if city == location_name:
-                        folium.Marker(
-                            [clat, clon],
-                            popup=city,
-                            icon=folium.Icon(color="red")
-                        ).add_to(m)
-                        folium.CircleMarker([clat, clon], radius=15, color="red", fill=True, fill_opacity=0.2).add_to(m)
-                    else:
-                        folium.Marker(
-                            [clat, clon],
-                            popup=city,
-                            icon=folium.Icon(color="blue"),
-                            tooltip="Click to select"
-                        ).add_to(m)
-                map_data = streamlit_folium.st_folium(m, width=500, height=350, returned_objects=["last_object_clicked"])
-                if map_data and map_data.get("last_object_clicked"):
-                    clicked_lat = map_data["last_object_clicked"]["lat"]
-                    clicked_lon = map_data["last_object_clicked"]["lng"]
-                    for city, (clat, clon) in location_options.items():
-                        if abs(clicked_lat - clat) < 0.1 and abs(clicked_lon - clon) < 0.1 and city != location_name:
-                            st.session_state["pending_location"] = city
-                            st.rerun()
-                            break
-
-            # After rerun, if a pending location is set, update the selectbox default
-            if "pending_location" in st.session_state:
-                location_name = st.session_state["pending_location"]
-                del st.session_state["pending_location"]
-
-    with col_right:
-        st.write("**Prediction Settings**")
-        prediction_horizon = st.slider("Forecast Horizon (Days):", 1, 5, 2)
-
-        st.write("")
-        if st.button("Train Weather Model", use_container_width=True, type="primary", key="train_btn"):
-            st.session_state.train_requested = True
+            
+            # Fetch button
+            if st.button("🔄 Fetch Weather Data", use_container_width=True, type="primary", key="fetch_btn"):
+                st.session_state.fetch_requested = True
+                st.session_state.fetch_params = {
+                    "location_name": location_name,
+                    "latitude": lat,
+                    "longitude": lon,
+                    "start_date": start_date.isoformat(),
+                    "end_date": end_date.isoformat(),
+                }
+        
+        with col_right:
+            st.markdown("### 🎯 Model Configuration")
+            prediction_horizon = st.slider("Forecast Horizon (Days):", 1, 5, 2)
+            
+            st.markdown("<div style='margin: 48px 0 24px 0;'></div>", unsafe_allow_html=True)
+            
+            if st.button("🤖 Train Weather Model", use_container_width=True, type="primary", key="train_btn"):
+                st.session_state.train_requested = True
+        
+        # After rerun, if a pending location is set, update the selectbox default
+        if "pending_location" in st.session_state:
+            location_name = st.session_state["pending_location"]
+            del st.session_state["pending_location"]
 # ============================================================================
 # MAIN CONTENT
 # ============================================================================
@@ -366,27 +422,28 @@ if not st.session_state.data_loaded:
 
 else:
     # Show data preview
-    with st.expander("Data Preview", expanded=False):
-        st.subheader("Raw Weather Data")
+    with st.expander("📋 Data Preview", expanded=False):
+        st.markdown("#### Raw Weather Data")
         st.dataframe(
             st.session_state.df_processed[['Date', 'Temp', 'Humidity', 'Pressure', 'Precipitation']].head(20),
-            width="stretch"
+            use_container_width=True
         )
         
-        st.subheader("Discretized Observations")
+        st.markdown("#### Discretized Observations")
         st.dataframe(
             st.session_state.df_processed[['Date', 'Temp_Cat', 'Humidity_Cat', 'Pressure_Cat', 'Precip_Cat']].head(20),
-            width="stretch"
+            use_container_width=True
         )
     
-    st.markdown("---")
+    st.markdown("<div style='margin: 32px 0;'></div>", unsafe_allow_html=True)
     
     # If model is trained, show predictions and visualizations
     if st.session_state.model_trained:
         
         
         # --- METRIC CARDS ---
-        st.subheader("Model Metrics")
+        st.markdown("### 📊 Key Metrics")
+        st.markdown("<div style='margin-bottom: 16px;'></div>", unsafe_allow_html=True)
         
         # 1. First, calculate the predictions and define the variables!
         recent_obs = st.session_state.train_data[-30:]
@@ -401,19 +458,21 @@ else:
         m1, m2, m3, m4 = st.columns(4)
 
         with m1:
-            st.metric(label="CURRENT STATE", value=f"{current_state}")
+            st.metric(label="Current State", value=f"{current_state}")
 
         with m2:
-            st.metric(label="NEXT DAY PREDICTION", value=f"{next_state}", delta=f"{next_prob:.0%}")
+            st.metric(label="Next Day Prediction", value=f"{next_state}", delta=f"{next_prob:.0%}")
 
         with m3:
-            st.metric(label="MODEL LOG-LIKELIHOOD", value=f"{st.session_state.hmm_model.log_likelihood:.2f}")
+            st.metric(label="Model Log-Likelihood", value=f"{st.session_state.hmm_model.log_likelihood:.2f}")
 
         with m4:
-            st.metric(label="PREDICTION CONFIDENCE", value=f"{confidence:.1%}")
+            st.metric(label="Prediction Confidence", value=f"{confidence:.1%}")
+        
+        st.markdown("<div style='margin: 32px 0;'></div>", unsafe_allow_html=True)
         
         # --- TRANSITION MATRIX HEATMAP ---
-        st.subheader("State Transition Heatmap")
+        st.markdown("### 🔥 State Transition Heatmap")
         
         trans_matrix = st.session_state.hmm_model.get_transition_matrix()
         
@@ -424,7 +483,7 @@ else:
             colorscale=ui.HEATMAP_COLORSCALE,
             text=np.round(trans_matrix, 3),
             texttemplate='%{text}',
-            textfont={"size": 16, "family": "Space Mono", "color": "white"},
+            textfont={"size": 14, "family": "Geist Mono", "color": "white"},
             colorbar=dict(
                 title="Probability",
                 tickfont=dict(color=ui.COLORS["text_primary"])
@@ -435,16 +494,17 @@ else:
             template="plotly_white",
             paper_bgcolor='rgba(0,0,0,0)',
             plot_bgcolor='rgba(0,0,0,0)',
-            font=dict(color="#111111", size=14), 
-            title="State Transition Probability Analysis",
-            height=450
+            font=dict(color="#1A202C", size=13), 
+            title="",
+            height=450,
+            margin=dict(t=20)
         )
-        st.plotly_chart(fig_heatmap, width="stretch")
+        st.plotly_chart(fig_heatmap, use_container_width=True)
         
-        st.markdown("---")
+        st.markdown("<div style='margin: 32px 0;'></div>", unsafe_allow_html=True)
         
         # --- VITERBI PATH VISUALIZATION ---
-        st.subheader("Viterbi Path (Predicted Sequence)")
+        st.markdown("### 📈 Viterbi Path (Predicted Sequence)")
         
         # Predict states for training data
         predicted_states = st.session_state.hmm_model.predict_sequence(st.session_state.train_data[-100:])
@@ -468,13 +528,13 @@ else:
             y=predicted_states,
             mode='lines+markers',
             name='Predicted State',
-            line=dict(color=ui.COLORS['accent_blue'], width=3),
+            line=dict(color=ui.COLORS['accent_primary'], width=3),
             marker=dict(size=8, color=colors, line=dict(width=2, color='white'))
         ))
         
         fig_viterbi.update_layout(
             template="plotly_white",
-            title="Hidden State Evolution (Last 100 Observations)",
+            title="",
             xaxis_title="Time Index",
             yaxis_title="Hidden State",
             yaxis=dict(
@@ -482,15 +542,16 @@ else:
                 tickvals=[0, 1, 2],
                 ticktext=WeatherHMM.STATE_NAMES
             ),
-            height=400
+            height=400,
+            margin=dict(t=20)
         )
         
-        st.plotly_chart(fig_viterbi, width="stretch")
+        st.plotly_chart(fig_viterbi, use_container_width=True)
         
-        st.markdown("---")
+        st.markdown("<div style='margin: 32px 0;'></div>", unsafe_allow_html=True)
         
         # --- MULTI-DAY FORECAST ---
-        st.subheader(f"{prediction_horizon}-Day Forecast")
+        st.markdown(f"### 🌤️ {prediction_horizon}-Day Forecast")
         
         forecast_cols = st.columns(prediction_horizon)
         
@@ -499,15 +560,34 @@ else:
                 day_num = i + 1
                 pred_state = next_pred['prediction_names'][i]
                 pred_prob = next_pred['probabilities'][i]
-                with st.container(border=True):
-                    st.subheader(f"Day +{day_num}")
-                    st.metric(label=f"{pred_state}", value=f"{pred_prob:.1%}")
+                
+                # Color based on state
+                state_colors = {
+                    'Stable': '#10B981',
+                    'Transitional': '#F59E0B',
+                    'Volatile': '#EF4444'
+                }
+                state_color = state_colors.get(pred_state, '#6366F1')
+                
+                st.markdown(
+                    f"""
+                    <div style='background: #FFFFFF; padding: 20px; border-radius: 12px; border: 2px solid {state_color};'>
+                        <div style='text-align: center;'>
+                            <div style='color: #A0AEC0; font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;'>Day +{day_num}</div>
+                            <div style='color: {state_color}; font-size: 1.5rem; font-weight: 700; font-family: Geist Sans, sans-serif; margin-bottom: 4px;'>{pred_state}</div>
+                            <div style='color: #1A202C; font-size: 1.125rem; font-weight: 600; font-family: Geist Mono, monospace;'>{pred_prob:.1%}</div>
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
         
-        st.markdown("---")
+        st.markdown("<div style='margin: 32px 0;'></div>", unsafe_allow_html=True)
         
         # --- ACCURACY TRACKING (if true states available) ---
         if 'TrueState' in st.session_state.df_processed.columns:
-            st.subheader("Model Accuracy Tracking")
+            st.markdown("<div style='margin: 32px 0;'></div>", unsafe_allow_html=True)
+            st.markdown("### 🎯 Model Accuracy Tracking")
             
             # Map true states to integers
             state_mapping = {'Stable': 0, 'Transitional': 1, 'Volatile': 2}
@@ -555,7 +635,7 @@ else:
                     colorscale=ui.HEATMAP_COLORSCALE,
                     text=confusion_matrix.astype(int),
                     texttemplate='%{text}',
-                    textfont={"size": 16, "family": "Space Mono", "color": "white"},
+                    textfont={"size": 14, "family": "Geist Mono", "color": "white"},
                     colorbar=dict(
                         title="Count",
                         tickfont=dict(color=ui.COLORS["text_primary"])
@@ -569,12 +649,13 @@ else:
                     yaxis_title="True State",
                     height=500
                 )
-                st.plotly_chart(fig_confusion, width="stretch")
+                st.plotly_chart(fig_confusion, use_container_width=True)
             
             st.markdown("---")
         
         # --- MULTI-HORIZON COMPARISON ---
-        st.subheader("Multi-Horizon Comparison")
+        st.markdown("<div style='margin: 32px 0;'></div>", unsafe_allow_html=True)
+        st.markdown("### 📊 Multi-Horizon Comparison")
         
         comparison_horizons = [1, 3, 5]
         comparison_cols = st.columns(len(comparison_horizons))
@@ -593,35 +674,35 @@ else:
                     mode="gauge+number",
                     value=final_prob * 100,
                     domain={'x': [0, 1], 'y': [0, 1]},
-                    title={'text': f"{horizon}-DAY FORECAST<br>{final_state}", 'font': {'size': 16, 'color': ui.COLORS['text_primary']}},
+                    title={'text': f"{horizon}-Day Forecast<br>{final_state}", 'font': {'size': 14, 'color': ui.COLORS['text_primary']}},
                     number={'suffix': "%", 'font': {'size': 24, 'color': ui.COLORS['text_primary']}},
                     gauge={
                         'axis': {'range': [0, 100], 'tickwidth': 1, 'tickcolor': ui.COLORS['border']},
-                        'bar': {'color': ui.COLORS['accent_pink']},
+                        'bar': {'color': ui.COLORS['accent_primary']},
                         'bgcolor': ui.COLORS['surface'],
                         'borderwidth': 2,
-                        'bordercolor': ui.COLORS['border_bright'],
+                        'bordercolor': ui.COLORS['border'],
                         'steps': [
-                            {'range': [0, 50], 'color': ui.COLORS['surface']},
+                            {'range': [0, 50], 'color': ui.COLORS['surface_light']},
                             {'range': [50, 75], 'color': ui.COLORS['surface_light']},
-                            {'range': [75, 100], 'color': ui.COLORS['accent_green']}
+                            {'range': [75, 100], 'color': ui.COLORS['accent_success']}
                         ],
                     }
                 ))
                 
                 fig_gauge.update_layout(
-                    paper_bgcolor=ui.COLORS['background'],
+                    paper_bgcolor=ui.COLORS['surface'],
                     plot_bgcolor=ui.COLORS['surface'],
-                    font={'family': 'Space Mono', 'color': ui.COLORS['text_primary']},
+                    font={'family': 'Geist Sans', 'color': ui.COLORS['text_primary']},
                     height=300
                 )
                 
-                st.plotly_chart(fig_gauge, width="stretch")
+                st.plotly_chart(fig_gauge, use_container_width=True)
         
-        st.markdown("---")
+        st.markdown("<div style='margin: 32px 0;'></div>", unsafe_allow_html=True)
         
         # --- EXPORT SECTION ---
-        st.subheader("Export Data")
+        st.markdown("### 💾 Export Data")
         
         export_col1, export_col2, export_col3 = st.columns(3)
         
@@ -708,10 +789,10 @@ else:
 st.markdown("---")
 st.markdown(
     """
-    <div style='text-align: center; color: #666666; padding: 20px;'>
-    <p style='font-size: 13px; font-family: sans-serif;'>
+    <div style='text-align: center; color: #A0AEC0; padding: 32px 20px;'>
+    <p style='font-size: 14px; font-weight: 400; line-height: 1.6;'>
     Built with Python • Streamlit • HMMlearn • Plotly<br>
-    Analytical Weather Prediction • Viterbi Algorithm Integration
+    <span style='color: #4A5568; font-size: 13px;'>Analytical Weather Prediction • Viterbi Algorithm Integration</span>
     </p>
     </div>
     """, 
