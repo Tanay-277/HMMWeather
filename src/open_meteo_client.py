@@ -81,4 +81,15 @@ def fetch_open_meteo_daily(
         }
     )
 
+    # Map Open-Meteo columns to expected names
+    df = df.rename(
+        columns={
+            "time": "Date",
+            "temperature_2m_mean": "Temp",
+            "relative_humidity_2m_mean": "Humidity",
+            "surface_pressure_mean": "Pressure",
+            "precipitation_sum": "Precipitation",
+        }
+    )
+
     return df

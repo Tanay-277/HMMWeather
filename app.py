@@ -12,6 +12,19 @@ from datetime import datetime, date, timedelta
 from pathlib import Path
 import json
 import io
+import sys
+import traceback
+
+# --- Global error listener for Streamlit ---
+def global_streamlit_error_listener(func):
+    def wrapper(*args, **kwargs):
+        try:
+            func(*args, **kwargs)
+        except Exception as e:
+            tb = traceback.format_exc()
+            import streamlit as st
+            st.error(f"An error occurred:\n\n{e}\n\nTraceback:\n{tb}\n\nThis error was captured by the global error listener. Please check the code at the location indicated above.")
+    return wrapper
 
 # Import custom modules
 from src.application_service import WeatherPGMService
@@ -22,12 +35,19 @@ from src import ui_config as ui
 # PAGE CONFIGURATION
 # ============================================================================
 
-st.set_page_config(
-    page_title="HMM Weather Predictor",
-    page_icon="☁️",
-    layout="wide",
-    initial_sidebar_state="collapsed" 
-)
+@global_streamlit_error_listener
+def main():
+    st.set_page_config(
+        page_title="HMM Weather Predictor",
+        page_icon="☁️",
+        layout="wide",
+        initial_sidebar_state="collapsed" 
+    )
+
+    # (The rest of the code will be indented under main())
+
+if __name__ == "__main__":
+    main()
 
 
 
@@ -625,12 +645,15 @@ else:
             }
             
             json_str = json.dumps(predictions_export, indent=2)
-            st.download_button(
-                label="Download Predictions (JSON)",
-                data=json_str,
-                file_name=f"predictions_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json",
-                mime="application/json"
-            )
+            try:
+                st.download_button(
+                    label="Download Predictions (JSON)",
+                    data=json_str,
+                    file_name=f"predictions_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json",
+                    mime="application/json"
+                )
+            except Exception as e:
+                st.error(f"Download failed: {e}")
         
         with export_col2:
             # Export transition matrix as CSV
@@ -642,12 +665,15 @@ else:
             csv_buffer = io.StringIO()
             trans_df.to_csv(csv_buffer)
             
-            st.download_button(
-                label="Download Transition Matrix (CSV)",
-                data=csv_buffer.getvalue(),
-                file_name=f"transition_matrix_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
-                mime="text/csv"
-            )
+            try:
+                st.download_button(
+                    label="Download Transition Matrix (CSV)",
+                    data=csv_buffer.getvalue(),
+                    file_name=f"transition_matrix_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
+                    mime="text/csv"
+                )
+            except Exception as e:
+                st.error(f"Download failed: {e}")
         
         with export_col3:
             # Export Viterbi path
@@ -665,12 +691,15 @@ else:
             }
             
             viterbi_json = json.dumps(viterbi_export, indent=2)
-            st.download_button(
-                label="Download Viterbi Path (JSON)",
-                data=viterbi_json,
-                file_name=f"viterbi_path_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json",
-                mime="application/json"
-            )
+            try:
+                st.download_button(
+                    label="Download Viterbi Path (JSON)",
+                    data=viterbi_json,
+                    file_name=f"viterbi_path_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json",
+                    mime="application/json"
+                )
+            except Exception as e:
+                st.error(f"Download failed: {e}")
 
 # ============================================================================
 # FOOTER
