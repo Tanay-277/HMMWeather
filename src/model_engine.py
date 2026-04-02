@@ -11,71 +11,8 @@ warnings.filterwarnings('ignore')
 
 
 class WeatherGaussianHMM:
-    """Gaussian HMM for weather state prediction with continuous features."""
+    """HMM for weather state prediction with categorical observations."""
 
-    STATE_NAMES = ['Stable', 'Transitional', 'Volatile']
-
-    def __init__(self, n_states: int = 3, covariance_type: str = "full"):
-        self.n_states = n_states
-        self.model: Optional[hmm.GaussianHMM] = None
-        self.is_trained = False
-        self.log_likelihood = None
-        self.covariance_type = covariance_type
-
-    def train_model(self, X: np.ndarray) -> float:
-        """
-        Train the Gaussian HMM on continuous features.
-
-        Args:
-            X: 2D array of shape (n_samples, n_features)
-
-        Returns:
-            Log-likelihood of the trained model
-        """
-        self.model = hmm.GaussianHMM(
-            n_components=self.n_states,
-            covariance_type=self.covariance_type,
-            n_iter=200,
-            random_state=42,
-            verbose=False
-        )
-        self.model.fit(X)
-        self.log_likelihood = self.model.score(X)
-        self.is_trained = True
-        print(f"Gaussian HMM trained successfully")
-        print(f"  - States: {self.n_states}")
-        print(f"  - Log-likelihood: {self.log_likelihood:.2f}")
-        return self.log_likelihood
-
-    def predict_sequence(self, X: np.ndarray) -> np.ndarray:
-        """
-        Predict hidden state sequence using Viterbi algorithm.
-
-        Args:
-            X: 2D array of shape (n_samples, n_features)
-
-        Returns:
-            Array of predicted hidden states (0 to n_states-1)
-        """
-        if not self.is_trained:
-            raise ValueError("Model must be trained before prediction")
-        return self.model.predict(X)
-
-    def get_transition_matrix(self) -> np.ndarray:
-        if not self.is_trained:
-            raise ValueError("Model must be trained to get transition matrix")
-        return self.model.transmat_
-
-    def get_means(self) -> np.ndarray:
-        if not self.is_trained:
-            raise ValueError("Model must be trained to get means")
-        return self.model.means_
-
-    def get_covars(self) -> np.ndarray:
-        if not self.is_trained:
-            raise ValueError("Model must be trained to get covariances")
-        return self.model.covars_
-    
     STATE_NAMES = ['Stable', 'Transitional', 'Volatile']
     
     def __init__(self, n_states: int = 3, n_observations: Optional[int] = None):
@@ -391,6 +328,9 @@ class WeatherGaussianHMM:
             "best_score": best[criterion],
             "models": models
         }
+
+# Alias for backward compatibility
+WeatherHMM = WeatherGaussianHMM
 
 # Example usage
 if __name__ == "__main__":
