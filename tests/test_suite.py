@@ -164,12 +164,12 @@ def test_edge_cases():
     untrained_model = WeatherHMM(n_states=3)
     try:
         untrained_model.predict_sequence(np.array([1, 2, 3]))
-        print("❌ Should have raised error for untrained model")
+        print("Should have raised error for untrained model")
         return False
     except ValueError:
         print("✓ Correctly raises error for untrained model")
-    
-    print("\n✅ ALL EDGE CASE TESTS PASSED")
+
+    print("\nALL EDGE CASE TESTS PASSED")
     return True
 
 
@@ -218,13 +218,13 @@ def run_all_tests():
         
         print("\n" + "="*60)
         if all_passed:
-            print("🎉 ALL TESTS PASSED SUCCESSFULLY! 🎉")
+            print("ALL TESTS PASSED SUCCESSFULLY!")
         else:
-            print("❌ SOME TESTS FAILED")
+            print("SOME TESTS FAILED")
         print("="*60 + "\n")
         
     except Exception as e:
-        print(f"\n❌ TEST FAILED WITH ERROR: {str(e)}")
+        print(f"\nTEST FAILED WITH ERROR: {str(e)}")
         import traceback
         traceback.print_exc()
         return False

@@ -1,0 +1,10 @@
+- [ ] Clone or download the project from GitHub
+- [ ] Navigate to the project directory: `cd HMMWeather`
+- [ ] Create and activate a virtual environment:
+  - Windows: `venv\Scripts\activate`
+  - macOS/Linux: `source venv/bin/activate`
+- [ ] Install dependencies: `pip install -r requirements.txt`
+- [ ] Create `.streamlit` directory: `mkdir .streamlit`
+- [ ] Create `config.toml` with specified content
+- [ ] Run the application: `streamlit run app.py`
+- [ ] Verify the application runs at `http://localhost:8501`

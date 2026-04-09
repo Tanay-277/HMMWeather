@@ -350,6 +350,48 @@ BRUTALIST_CSS: str = """
         color: #1A202C;
         font-size: 0.875rem;
     }
+
+    /* Hide number input spinners (arrow up/down) - Aggressive approach */
+    /* Chrome, Safari, Edge, Opera */
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+        -webkit-appearance: none !important;
+        margin: 0 !important;
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        width: 0 !important;
+        height: 0 !important;
+        overflow: hidden !important;
+    }
+    
+    /* Firefox */
+    input[type="number"] {
+        -moz-appearance: textfield !important;
+        appearance: textfield !important;
+    }
+    
+    /* Streamlit specific - multiple selectors for coverage */
+    .stNumberInput input[type="number"],
+    div[data-baseweb="input"] input[type="number"],
+    .stSlider input[type="number"] {
+        -moz-appearance: textfield !important;
+        -webkit-appearance: textfield !important;
+        appearance: textfield !important;
+    }
+    
+    .stNumberInput input[type="number"]::-webkit-inner-spin-button,
+    .stNumberInput input[type="number"]::-webkit-outer-spin-button,
+    div[data-baseweb="input"] input[type="number"]::-webkit-inner-spin-button,
+    div[data-baseweb="input"] input[type="number"]::-webkit-outer-spin-button {
+        -webkit-appearance: none !important;
+        margin: 0 !important;
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        width: 0 !important;
+        height: 0 !important;
+    }
 </style>
 """
 
