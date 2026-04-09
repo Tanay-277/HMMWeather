@@ -12,6 +12,52 @@ import pandas as pd
 
 
 OPEN_METEO_ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
+OPEN_METEO_GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
+
+
+def search_open_meteo_locations(query: str, count: int = 8) -> list[dict]:
+    """
+    Search locations using Open-Meteo geocoding API.
+
+    Returns a list of normalized location dicts containing:
+    - name
+    - country
+    - admin1
+    - latitude
+    - longitude
+    - timezone
+    """
+    query = (query or "").strip()
+    if not query:
+        return []
+
+    params = {
+        "name": query,
+        "count": max(1, min(int(count), 20)),
+        "language": "en",
+        "format": "json",
+    }
+
+    url = f"{OPEN_METEO_GEOCODING_URL}?{urlencode(params)}"
+    with urlopen(url, timeout=20) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+
+    raw_results = payload.get("results", []) or []
+    normalized: list[dict] = []
+
+    for item in raw_results:
+        normalized.append(
+            {
+                "name": item.get("name", "Unknown"),
+                "country": item.get("country", "Unknown"),
+                "admin1": item.get("admin1", ""),
+                "latitude": float(item.get("latitude")),
+                "longitude": float(item.get("longitude")),
+                "timezone": item.get("timezone", "UTC"),
+            }
+        )
+
+    return normalized
 
 
 def fetch_open_meteo_daily(

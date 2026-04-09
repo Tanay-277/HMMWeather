@@ -26,6 +26,7 @@ def global_streamlit_error_listener(func):
 from src.application_service import WeatherPGMService
 from src.model_engine import WeatherHMM
 from src import ui_config as ui
+from src.open_meteo_client import search_open_meteo_locations
 
 # ============================================================================
 # PAGE CONFIGURATION
@@ -76,6 +77,9 @@ if 'fetch_requested' not in st.session_state:
 
 if 'train_requested' not in st.session_state:
     st.session_state.train_requested = False
+
+if 'custom_locations' not in st.session_state:
+    st.session_state.custom_locations = {}
 
 # ============================================================================
 # CUSTOM CSS
@@ -138,9 +142,9 @@ def get_transition_explanation(from_state, to_state, probability):
     }
     return transitions.get((from_state, to_state), 'Weather pattern shift expected.')
 
-def render_live_time(selected_city):
+def render_live_time(selected_city, timezone_override=None):
     import datetime as dt
-    tz = location_timezones[selected_city]
+    tz = timezone_override or location_timezones.get(selected_city, "UTC")
     now_local = dt.datetime.now(pytz.timezone(tz))
     st.markdown(
         f'''
@@ -204,13 +208,20 @@ else:
 
 with st.expander("Step 1: Settings and Data", expanded=True):
 
-    # Location options
-    location_options = {
+    # Quick-pick location options
+    base_location_options = {
         "London": (51.5072, -0.1276),
         "Mumbai": (19.0760, 72.8777),
         "New York": (40.7128, -74.0060),
         "Tokyo": (35.6762, 139.6503),
     }
+
+    # Merge quick picks with searched locations from geocoding.
+    dynamic_location_options = {
+        label: (meta["lat"], meta["lon"])
+        for label, meta in st.session_state.custom_locations.items()
+    }
+    location_options = {**base_location_options, **dynamic_location_options}
 
     # Data Source Selection - MUST be at module level scope
     st.markdown("### Choose Your Data Source")
@@ -257,6 +268,60 @@ with st.expander("Step 1: Settings and Data", expanded=True):
     else:
         uploaded_data = None
         st.session_state.uploaded_data = None
+
+        st.markdown("### Search Any Location")
+        search_col, search_btn_col = st.columns([4, 1])
+        with search_col:
+            search_query = st.text_input(
+                "Search city/place",
+                key="location_search_query",
+                placeholder="Try: Berlin, Chennai, San Francisco, Sydney",
+                disabled=is_busy,
+            )
+        with search_btn_col:
+            st.markdown("<div style='margin-top: 28px;'></div>", unsafe_allow_html=True)
+            search_clicked = st.button(
+                "Search",
+                key="search_location_btn",
+                width="stretch",
+                disabled=is_busy,
+            )
+
+        if search_clicked:
+            query = (search_query or "").strip()
+            if not query:
+                st.warning("Type a city or place before searching.")
+            else:
+                try:
+                    results = search_open_meteo_locations(query, count=8)
+                    if not results:
+                        st.warning("No matching locations found. Try a broader search term.")
+                    else:
+                        custom_locations = {}
+                        for item in results:
+                            parts = [item["name"]]
+                            if item.get("admin1"):
+                                parts.append(item["admin1"])
+                            parts.append(item.get("country", "Unknown"))
+                            label = ", ".join(parts)
+
+                            # Deduplicate labels by appending coordinates when needed.
+                            if label in custom_locations:
+                                label = f"{label} ({item['latitude']:.2f}, {item['longitude']:.2f})"
+
+                            custom_locations[label] = {
+                                "lat": item["latitude"],
+                                "lon": item["longitude"],
+                                "timezone": item.get("timezone", "UTC"),
+                            }
+
+                        st.session_state.custom_locations = custom_locations
+                        first_result = next(iter(custom_locations.keys()))
+                        st.session_state["location_select"] = first_result
+                        st.success(f"Found {len(custom_locations)} matching locations.")
+                        st.rerun()
+                except Exception as e:
+                    st.error(f"Location search failed: {str(e)}")
 
         # MAP SECTION
         st.markdown("### Select a Location")
@@ -348,9 +413,14 @@ with st.expander("Step 1: Settings and Data", expanded=True):
             if "pending_location" in st.session_state:
                 del st.session_state["pending_location"]
 
+            selected_timezone = st.session_state.custom_locations.get(location_name, {}).get(
+                "timezone",
+                location_timezones.get(location_name, "UTC")
+            )
+
             # Live time display
             try:
-                render_live_time(location_name)
+                render_live_time(location_name, timezone_override=selected_timezone)
             except Exception:
                 pass
 
@@ -679,6 +749,54 @@ if st.session_state.data_loaded:
                 'probability': prob,
                 'explanation': get_state_explanation(WeatherHMM.STATE_NAMES[most_likely_state])
             })
+
+        report_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        report_lines = [
+            "HMM Weather Pattern Report",
+            "=" * 32,
+            f"Generated: {report_timestamp}",
+            f"Location: {st.session_state.get('location_name', 'Unknown')}",
+            "",
+        ]
+
+        if dataset_meta:
+            report_lines.extend([
+                "Dataset Details",
+                "-" * 15,
+                f"Source: {dataset_meta.get('source', 'Unknown')}",
+                f"Dataset: {dataset_meta.get('dataset_name', 'Unknown')}",
+                f"Date range: {dataset_meta.get('date_range', 'Unknown')}",
+                f"Size: {dataset_meta.get('rows', 'N/A')} rows x {dataset_meta.get('columns', 'N/A')} columns",
+                f"Split: {dataset_meta.get('train_rows', 'N/A')} train / {dataset_meta.get('test_rows', 'N/A')} test",
+                "",
+            ])
+
+        report_lines.extend([
+            "Model Summary",
+            "-" * 13,
+            f"Current state: {current_state}",
+            f"Model confidence: {confidence:.1%}",
+            f"Log-likelihood: {getattr(st.session_state.hmm_model, 'log_likelihood', float('nan')):.2f}",
+            "",
+            "Forecast",
+            "-" * 8,
+        ])
+
+        for pred in next_predictions:
+            report_lines.append(
+                f"Day +{pred['day']}: {pred['state']} ({pred['probability']:.1%})"
+            )
+
+        report_text = "\n".join(report_lines)
+
+        st.download_button(
+            label="Download Report (.txt)",
+            data=report_text,
+            file_name=f"weather_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt",
+            mime="text/plain",
+            width="stretch"
+        )
+        st.markdown("<div style='margin: 16px 0;'></div>", unsafe_allow_html=True)
 
         st.markdown("### Current Weather Pattern")
         
