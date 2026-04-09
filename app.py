@@ -143,11 +143,6 @@ def render_live_time(selected_city):
     import streamlit as st
     import pytz
     import datetime as dt
-    try:
-        import streamlit_autorefresh
-        streamlit_autorefresh.st_autorefresh(interval=1000, key="live_clock")
-    except ImportError:
-        pass  # If streamlit_autorefresh is not installed, just show static time
 
     tz = location_timezones[selected_city]
     now_local = dt.datetime.now(pytz.timezone(tz))
@@ -244,21 +239,16 @@ with st.expander("⚙️ Configuration and Model Controls", expanded=True):
         import streamlit_folium
         import folium
         
-        # Get current location
+        # Keep a single source of truth for the currently selected location.
         location_keys = list(location_options.keys())
-        default_index = 0
-        if "pending_location" in st.session_state:
-            try:
-                default_index = location_keys.index(st.session_state["pending_location"])
-            except ValueError:
-                default_index = 0
-            del st.session_state["pending_location"]
-        
-        # Use session state to get location_name or default to first
-        if "location_select" in st.session_state:
-            location_name = st.session_state["location_select"]
-        else:
-            location_name = location_keys[default_index]
+        if "selected_location" not in st.session_state or st.session_state["selected_location"] not in location_options:
+            st.session_state["selected_location"] = location_keys[0]
+
+        # Keep the selectbox key synchronized with selected_location.
+        if "location_select" not in st.session_state or st.session_state["location_select"] not in location_options:
+            st.session_state["location_select"] = st.session_state["selected_location"]
+
+        location_name = st.session_state["selected_location"]
         
         lat, lon = location_options[location_name]
         
@@ -288,7 +278,8 @@ with st.expander("⚙️ Configuration and Model Controls", expanded=True):
             clicked_lon = map_data["last_object_clicked"]["lng"]
             for city, (clat, clon) in location_options.items():
                 if abs(clicked_lat - clat) < 0.1 and abs(clicked_lon - clon) < 0.1 and city != location_name:
-                    st.session_state["pending_location"] = city
+                    st.session_state["selected_location"] = city
+                    st.session_state["location_select"] = city
                     st.rerun()
                     break
         
@@ -304,9 +295,9 @@ with st.expander("⚙️ Configuration and Model Controls", expanded=True):
             location_name = st.selectbox(
                 "Location:",
                 location_keys,
-                index=default_index,
                 key="location_select"
             )
+            st.session_state["selected_location"] = location_name
             lat, lon = location_options[location_name]
             
             # Live time display for selected location and UTC (always in sync)
@@ -323,7 +314,7 @@ with st.expander("⚙️ Configuration and Model Controls", expanded=True):
             end_date = st.date_input("End Date", value=default_end, min_value=start_date, max_value=default_end)
             
             # Fetch button
-            if st.button("🔄 Fetch Weather Data", use_container_width=True, type="primary", key="fetch_btn"):
+            if st.button("🔄 Fetch Weather Data", width="stretch", type="primary", key="fetch_btn"):
                 st.session_state.fetch_requested = True
                 st.session_state.fetch_params = {
                     "location_name": location_name,
@@ -339,13 +330,8 @@ with st.expander("⚙️ Configuration and Model Controls", expanded=True):
             
             st.markdown("<div style='margin: 48px 0 24px 0;'></div>", unsafe_allow_html=True)
             
-            if st.button("🤖 Train Weather Model", use_container_width=True, type="primary", key="train_btn"):
+            if st.button("🤖 Train Weather Model", width="stretch", type="primary", key="train_btn"):
                 st.session_state.train_requested = True
-        
-        # After rerun, if a pending location is set, update the selectbox default
-        if "pending_location" in st.session_state:
-            location_name = st.session_state["pending_location"]
-            del st.session_state["pending_location"]
 # ============================================================================
 # MAIN CONTENT
 # ============================================================================
@@ -426,13 +412,13 @@ else:
         st.markdown("#### Raw Weather Data")
         st.dataframe(
             st.session_state.df_processed[['Date', 'Temp', 'Humidity', 'Pressure', 'Precipitation']].head(20),
-            use_container_width=True
+            width="stretch"
         )
         
         st.markdown("#### Discretized Observations")
         st.dataframe(
             st.session_state.df_processed[['Date', 'Temp_Cat', 'Humidity_Cat', 'Pressure_Cat', 'Precip_Cat']].head(20),
-            use_container_width=True
+            width="stretch"
         )
     
     st.markdown("<div style='margin: 32px 0;'></div>", unsafe_allow_html=True)
@@ -499,7 +485,7 @@ else:
             height=450,
             margin=dict(t=20)
         )
-        st.plotly_chart(fig_heatmap, use_container_width=True)
+        st.plotly_chart(fig_heatmap, width="stretch")
         
         st.markdown("<div style='margin: 32px 0;'></div>", unsafe_allow_html=True)
         
@@ -546,7 +532,7 @@ else:
             margin=dict(t=20)
         )
         
-        st.plotly_chart(fig_viterbi, use_container_width=True)
+        st.plotly_chart(fig_viterbi, width="stretch")
         
         st.markdown("<div style='margin: 32px 0;'></div>", unsafe_allow_html=True)
         
@@ -649,7 +635,7 @@ else:
                     yaxis_title="True State",
                     height=500
                 )
-                st.plotly_chart(fig_confusion, use_container_width=True)
+                st.plotly_chart(fig_confusion, width="stretch")
             
             st.markdown("---")
         
@@ -697,7 +683,7 @@ else:
                     height=300
                 )
                 
-                st.plotly_chart(fig_gauge, use_container_width=True)
+                st.plotly_chart(fig_gauge, width="stretch")
         
         st.markdown("<div style='margin: 32px 0;'></div>", unsafe_allow_html=True)
         
