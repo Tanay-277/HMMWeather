@@ -59,6 +59,24 @@ if 'data_loaded' not in st.session_state:
 if 'model_trained' not in st.session_state:
     st.session_state.model_trained = False
 
+if 'dataset_meta' not in st.session_state:
+    st.session_state.dataset_meta = None
+
+if 'is_fetching' not in st.session_state:
+    st.session_state.is_fetching = False
+
+if 'is_training' not in st.session_state:
+    st.session_state.is_training = False
+
+if 'upload_requested' not in st.session_state:
+    st.session_state.upload_requested = False
+
+if 'fetch_requested' not in st.session_state:
+    st.session_state.fetch_requested = False
+
+if 'train_requested' not in st.session_state:
+    st.session_state.train_requested = False
+
 # ============================================================================
 # CUSTOM CSS
 # ============================================================================
@@ -171,6 +189,19 @@ st.markdown(
 # MAIN CONTROLS SECTION
 # ============================================================================
 
+is_busy = st.session_state.is_fetching or st.session_state.is_training
+
+if st.session_state.is_fetching:
+    st.info("Loading dataset... Controls are temporarily disabled.")
+elif st.session_state.is_training:
+    st.info("Training model... Controls are temporarily disabled.")
+elif st.session_state.data_loaded and st.session_state.model_trained:
+    st.success("Ready. Data loaded and model trained.")
+elif st.session_state.data_loaded:
+    st.warning("Data loaded. Click 'Step 3: Train Model and Analyze' to generate predictions.")
+else:
+    st.info("Ready. Configure inputs and load data.")
+
 with st.expander("Step 1: Settings and Data", expanded=True):
 
     # Location options
@@ -186,7 +217,8 @@ with st.expander("Step 1: Settings and Data", expanded=True):
     data_source = st.radio(
         "Where should the weather data come from?",
         ["Open-Meteo Historical API (Recommended)", "Upload My Own CSV File"],
-        horizontal=True
+        horizontal=True,
+        disabled=is_busy
     )
 
     # Store data source in session state so it persists
@@ -205,8 +237,23 @@ with st.expander("Step 1: Settings and Data", expanded=True):
             - `Precipitation` (millimeters)
             """
         )
-        uploaded_data = st.file_uploader("Upload CSV", type=["csv"], label_visibility="collapsed")
+        uploaded_data = st.file_uploader(
+            "Upload CSV",
+            type=["csv"],
+            label_visibility="collapsed",
+            disabled=is_busy
+        )
         st.session_state.uploaded_data = uploaded_data
+
+        can_load_upload = uploaded_data is not None and not is_busy
+        if st.button(
+            "Step 2: Load Uploaded Data",
+            width='stretch',
+            type="primary",
+            key="load_upload_btn",
+            disabled=not can_load_upload
+        ):
+            st.session_state.upload_requested = True
     else:
         uploaded_data = None
         st.session_state.uploaded_data = None
@@ -255,7 +302,7 @@ with st.expander("Step 1: Settings and Data", expanded=True):
 
         map_data = streamlit_folium.st_folium(m, width=None, height=350, returned_objects=["last_object_clicked"])
 
-        if map_data and map_data.get("last_object_clicked"):
+        if (not is_busy) and map_data and map_data.get("last_object_clicked"):
             clicked_lat = map_data["last_object_clicked"]["lat"]
             clicked_lon = map_data["last_object_clicked"]["lng"]
             closest_city = None
@@ -284,14 +331,16 @@ with st.expander("Step 1: Settings and Data", expanded=True):
                 location_name = st.selectbox(
                     "City:",
                     location_keys,
-                    key="location_select"
+                    key="location_select",
+                    disabled=is_busy
                 )
             else:
                 location_name = st.selectbox(
                     "City:",
                     location_keys,
                     index=default_index,
-                    key="location_select"
+                    key="location_select",
+                    disabled=is_busy
                 )
 
             lat, lon = location_options[location_name]
@@ -305,9 +354,10 @@ with st.expander("Step 1: Settings and Data", expanded=True):
             except Exception:
                 pass
 
-            # Date inputs - Open-Meteo historical data has 5-day delay
+            # Date inputs - Open-Meteo historical data has 5-day delay.
+            # Default to ~10 years so datasets are typically 3000+ rows.
             default_end = date.today() - timedelta(days=5)
-            default_start = default_end - timedelta(days=365)
+            default_start = default_end - timedelta(days=3650)
 
             # Use session state to persist date selections across reruns
             if "start_date" not in st.session_state:
@@ -319,14 +369,16 @@ with st.expander("Step 1: Settings and Data", expanded=True):
                 "Start Date",
                 value=st.session_state.start_date,
                 max_value=default_end,
-                key="date_start"
+                key="date_start",
+                disabled=is_busy
             )
             end_date = st.date_input(
                 "End Date",
                 value=st.session_state.end_date,
                 min_value=start_date,
                 max_value=default_end,
-                key="date_end"
+                key="date_end",
+                disabled=is_busy
             )
 
             # Save dates to session state
@@ -336,7 +388,13 @@ with st.expander("Step 1: Settings and Data", expanded=True):
             st.caption("Note: Historical weather data is available up to 5 days ago (Open-Meteo API limitation)")
 
             # Fetch button
-            if st.button("Step 2: Get Weather Data", width='stretch', type="primary", key="fetch_btn"):
+            if st.button(
+                "Step 2: Get Weather Data",
+                width='stretch',
+                type="primary",
+                key="fetch_btn",
+                disabled=is_busy
+            ):
                 st.session_state.fetch_requested = True
                 st.session_state.fetch_params = {
                     "location_name": location_name,
@@ -348,7 +406,7 @@ with st.expander("Step 1: Settings and Data", expanded=True):
 
         with col_right:
             st.markdown("### Model Settings")
-            prediction_horizon = st.slider("Forecast ahead (days):", 1, 5, 2)
+            prediction_horizon = st.slider("Forecast ahead (days):", 1, 5, 2, disabled=is_busy)
 
             st.markdown(
                 """
@@ -364,7 +422,7 @@ with st.expander("Step 1: Settings and Data", expanded=True):
             )
 
             # Train button - only works if data is loaded
-            train_disabled = not st.session_state.data_loaded
+            train_disabled = (not st.session_state.data_loaded) or is_busy
             
             if train_disabled:
                 st.markdown(
@@ -398,6 +456,7 @@ uploaded_data = st.session_state.get("uploaded_data", None)
 
 if data_source == "Open-Meteo Historical API (Recommended)" and st.session_state.get("fetch_requested", False):
     try:
+        st.session_state.is_fetching = True
         params = st.session_state.get("fetch_params", {})
         with st.spinner(f"Fetching historical weather data for {params['location_name']}..."):
             df_processed, train, test = st.session_state.service.load_open_meteo_dataset(
@@ -415,16 +474,31 @@ if data_source == "Open-Meteo Historical API (Recommended)" and st.session_state
             st.session_state.fetch_requested = False
             st.session_state.location_name = params["location_name"]
             st.session_state.model_trained = False  # Reset trained state when new data loads
+            st.session_state.dataset_meta = {
+                "source": "Open-Meteo Historical API",
+                "dataset_name": "data/open_meteo_history.csv",
+                "location": params["location_name"],
+                "date_range": f"{params['start_date']} to {params['end_date']}",
+                "rows": int(len(df_processed)),
+                "columns": int(len(df_processed.columns)),
+                "train_rows": int(len(train)),
+                "test_rows": int(len(test)),
+                "schema": {col: str(dtype) for col, dtype in df_processed.dtypes.items()},
+            }
 
             st.success(
                 f"Loaded {len(df_processed)} days of weather data for {params['location_name']}."
             )
             st.rerun()
     except Exception as e:
+        st.session_state.fetch_requested = False
         st.error(f"Failed to fetch data: {str(e)}")
+    finally:
+        st.session_state.is_fetching = False
 
-elif uploaded_data is not None:
+elif st.session_state.get("upload_requested", False) and uploaded_data is not None:
     try:
+        st.session_state.is_fetching = True
         with st.spinner("Loading your data..."):
             temp_path = "temp_uploaded.csv"
             with open(temp_path, "wb") as f:
@@ -438,24 +512,54 @@ elif uploaded_data is not None:
             st.session_state.data_loaded = True
             st.session_state.location_name = "Uploaded Data"
             st.session_state.model_trained = False
+            st.session_state.upload_requested = False
+            date_range = "Unknown"
+            if "Date" in df_processed.columns and len(df_processed) > 0:
+                try:
+                    date_range = f"{pd.to_datetime(df_processed['Date']).min().date()} to {pd.to_datetime(df_processed['Date']).max().date()}"
+                except Exception:
+                    date_range = "Available in uploaded file"
+
+            st.session_state.dataset_meta = {
+                "source": "Uploaded CSV",
+                "dataset_name": getattr(uploaded_data, "name", "temp_uploaded.csv"),
+                "location": "User uploaded",
+                "date_range": date_range,
+                "rows": int(len(df_processed)),
+                "columns": int(len(df_processed.columns)),
+                "train_rows": int(len(train)),
+                "test_rows": int(len(test)),
+                "schema": {col: str(dtype) for col, dtype in df_processed.dtypes.items()},
+            }
 
             st.success(f"Loaded your data with {len(df_processed)} records.")
             st.rerun()
     except Exception as e:
+        st.session_state.upload_requested = False
         st.error(f"Error loading data: {str(e)}")
+    finally:
+        st.session_state.is_fetching = False
 
 # ============================================================================
 # MODEL TRAINING
 # ============================================================================
 
 if st.session_state.get('train_requested', False) and st.session_state.data_loaded:
-    with st.spinner("Analyzing weather patterns..."):
-        log_likelihood = st.session_state.service.train_hmm(st.session_state.train_data)
-        st.session_state.hmm_model = st.session_state.service.model
-        st.session_state.model_trained = True
+    try:
+        st.session_state.is_training = True
+        with st.spinner("Analyzing weather patterns..."):
+            log_likelihood = st.session_state.service.train_hmm(st.session_state.train_data)
+            st.session_state.hmm_model = st.session_state.service.model
+            st.session_state.model_trained = True
+            st.session_state.train_requested = False
+            st.success(f"Model trained. Found {len(WeatherHMM.STATE_NAMES)} weather patterns in your data.")
+    except Exception as e:
         st.session_state.train_requested = False
-        st.success(f"Model trained. Found {len(WeatherHMM.STATE_NAMES)} weather patterns in your data.")
+        st.error(f"Model training failed: {str(e)}")
+    finally:
+        st.session_state.is_training = False
 elif st.session_state.get('train_requested', False):
+    st.session_state.train_requested = False
     st.warning("Please fetch weather data first using the 'Get Weather Data' button above.")
 
 # ============================================================================
@@ -483,6 +587,32 @@ if not st.session_state.data_loaded:
 # ============================================================================
 
 if st.session_state.data_loaded:
+
+    dataset_meta = st.session_state.get("dataset_meta")
+
+    with st.expander("Dataset Details", expanded=True):
+        if dataset_meta:
+            st.markdown(
+                f"""
+                **Dataset Source:** {dataset_meta['source']}  
+                **Dataset Name:** {dataset_meta['dataset_name']}  
+                **Location:** {dataset_meta['location']}  
+                **Date Range:** {dataset_meta['date_range']}  
+                **Size:** {dataset_meta['rows']} rows x {dataset_meta['columns']} columns  
+                **Train/Test Split:** {dataset_meta['train_rows']} train / {dataset_meta['test_rows']} test
+                """
+            )
+
+            schema_df = pd.DataFrame(
+                {
+                    "Column": list(dataset_meta["schema"].keys()),
+                    "Data Type": list(dataset_meta["schema"].values()),
+                }
+            )
+            st.markdown("**Schema**")
+            st.dataframe(schema_df, width="stretch")
+        else:
+            st.info("Dataset metadata will appear here after data is loaded.")
 
     # Data preview
     with st.expander("View Weather Data", expanded=False):

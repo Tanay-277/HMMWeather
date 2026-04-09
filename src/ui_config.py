@@ -48,8 +48,32 @@ BRUTALIST_CSS: str = """
     @import url('https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5.0.3/index.css');
     @import url('https://cdn.jsdelivr.net/npm/@fontsource/geist-mono@5.0.3/index.css');
     
-    * {
-        font-family: 'Geist Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    html, body,
+    [data-testid="stAppViewContainer"],
+    [data-testid="stHeader"],
+    [data-testid="stSidebar"] {
+        font-family: 'Geist Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    /* Preserve Streamlit/BaseWeb Material icon ligatures and glyph rendering. */
+    .material-icons,
+    .material-icons-round,
+    .material-icons-outlined,
+    .material-icons-two-tone,
+    .material-icons-sharp,
+    [class^="material-symbols"],
+    [class*=" material-symbols"] {
+        font-family: 'Material Symbols Rounded', 'Material Symbols Outlined', 'Material Symbols Sharp', 'Material Icons' !important;
+        font-weight: normal !important;
+        font-style: normal !important;
+        letter-spacing: normal !important;
+        text-transform: none !important;
+        line-height: 1 !important;
+        white-space: nowrap !important;
+        direction: ltr !important;
+        -webkit-font-feature-settings: 'liga' !important;
+        font-feature-settings: 'liga' !important;
+        -webkit-font-smoothing: antialiased;
     }
     
     /* Monospace for code and data outputs */
