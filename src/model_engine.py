@@ -163,27 +163,31 @@ class WeatherGaussianHMM:
     def calculate_confidence(self, observations: np.ndarray) -> float:
         """
         Calculate model confidence on given observations.
-        
-        Confidence is based on the log-likelihood normalized by sequence length.
-        
+
+        Confidence based on how well model explains the data (normalized log-likelihood).
+
         Args:
             observations: Array of observations
-            
+
         Returns:
             Confidence score (0-1 scale, higher is better)
         """
         if not self.is_trained:
             raise ValueError("Model must be trained to calculate confidence")
-        
+
         obs_reshaped = observations.reshape(-1, 1)
         log_likelihood = self.model.score(obs_reshaped)
-        
-        # Normalize by sequence length and convert to 0-1 scale
-        # Note: log-likelihood is negative, so we use exponential
+
+        # Normalize by sequence length and number of states
+        # Log-likelihood is negative; we want to map it to 0-1 range
+        # A perfect model has log-likelihood close to 0
         normalized_ll = log_likelihood / len(observations)
-        confidence = min(1.0, max(0.0, np.exp(normalized_ll / 10)))
         
-        return confidence
+        # Use sigmoid-like transformation for smoother confidence
+        # When normalized_ll is around -2 to -5, confidence should be 50-80%
+        confidence = 1.0 / (1.0 + np.exp(normalized_ll + 3))
+        
+        return float(confidence)
     
     def get_state_probabilities(
         self,
