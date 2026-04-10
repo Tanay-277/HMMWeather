@@ -99,6 +99,9 @@ location_timezones = {
     "New York": "America/New_York",
     "Tokyo": "Asia/Tokyo",
 }
+VITERBI_REPORT_WINDOW = 100
+# Keep a short default horizon for quick, interpretable near-term forecasts.
+DEFAULT_PREDICTION_HORIZON = 2
 
 def get_state_explanation(state_name):
     """Translate technical states into plain language"""
@@ -164,6 +167,57 @@ def render_live_time(selected_city, timezone_override=None):
         ''',
         unsafe_allow_html=True
     )
+
+
+def render_model_settings_panel(is_busy):
+    """Render shared forecast/training controls and update session state."""
+    st.markdown("### Model Settings")
+    prediction_horizon = st.slider(
+        "Forecast ahead (days):",
+        1,
+        5,
+        st.session_state.get("prediction_horizon", DEFAULT_PREDICTION_HORIZON),
+        key="prediction_horizon_slider",
+        disabled=is_busy,
+    )
+    st.session_state.prediction_horizon = prediction_horizon
+
+    st.markdown(
+        """
+        <div style='background: #F6F8FA; padding: 16px; border-radius: 8px; border: 1px solid #E2E8F0; margin: 16px 0;'>
+            <div style='font-size: 13px; color: #4A5568; line-height: 1.6;'>
+                <strong>What does this mean?</strong><br>
+                The model will predict weather conditions for the next 
+                <strong style='color: #6366F1;'>{} days</strong> based on historical patterns.
+            </div>
+        </div>
+        """.format(prediction_horizon),
+        unsafe_allow_html=True
+    )
+
+    train_disabled = (not st.session_state.data_loaded) or is_busy
+
+    if train_disabled:
+        st.markdown(
+            """
+            <div style='background: #FEF3C7; padding: 16px; border-radius: 8px; border: 1px solid #F59E0B; margin-bottom: 12px;'>
+                <div style='font-size: 13px; color: #92400E; line-height: 1.5;'>
+                    <strong style='display: block; margin-bottom: 4px;'>Data Required First</strong>
+                    Please fetch weather data using the button on the left before training the model.
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+    if st.button(
+        "Step 3: Train Model and Analyze",
+        width="stretch",
+        type="primary",
+        key="train_btn",
+        disabled=train_disabled,
+    ):
+        st.session_state.train_requested = True
 
 # ============================================================================
 # HEADER WITH PURPOSE STATEMENT
@@ -265,6 +319,8 @@ with st.expander("Step 1: Settings and Data", expanded=True):
             disabled=not can_load_upload
         ):
             st.session_state.upload_requested = True
+
+        render_model_settings_panel(is_busy)
     else:
         uploaded_data = None
         st.session_state.uploaded_data = None
@@ -475,46 +531,7 @@ with st.expander("Step 1: Settings and Data", expanded=True):
                 }
 
         with col_right:
-            st.markdown("### Model Settings")
-            prediction_horizon = st.slider("Forecast ahead (days):", 1, 5, 2, disabled=is_busy)
-
-            st.markdown(
-                """
-                <div style='background: #F6F8FA; padding: 16px; border-radius: 8px; border: 1px solid #E2E8F0; margin: 16px 0;'>
-                    <div style='font-size: 13px; color: #4A5568; line-height: 1.6;'>
-                        <strong>What does this mean?</strong><br>
-                        The model will predict weather conditions for the next 
-                        <strong style='color: #6366F1;'>{} days</strong> based on historical patterns.
-                    </div>
-                </div>
-                """.format(prediction_horizon),
-                unsafe_allow_html=True
-            )
-
-            # Train button - only works if data is loaded
-            train_disabled = (not st.session_state.data_loaded) or is_busy
-            
-            if train_disabled:
-                st.markdown(
-                    """
-                    <div style='background: #FEF3C7; padding: 16px; border-radius: 8px; border: 1px solid #F59E0B; margin-bottom: 12px;'>
-                        <div style='font-size: 13px; color: #92400E; line-height: 1.5;'>
-                            <strong style='display: block; margin-bottom: 4px;'>Data Required First</strong>
-                            Please fetch weather data using the button on the left before training the model.
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True
-                )
-
-            if st.button(
-                "Step 3: Train Model and Analyze", 
-                width='stretch', 
-                type="primary", 
-                key="train_btn",
-                disabled=train_disabled
-            ):
-                st.session_state.train_requested = True
+            render_model_settings_panel(is_busy)
 
 # ============================================================================
 # DATA LOADING
@@ -722,6 +739,7 @@ if st.session_state.data_loaded:
         
         # Generate predictions by raising transition matrix to power k
         # This is the mathematically correct way to do multi-step HMM forecasting
+        prediction_horizon = st.session_state.get("prediction_horizon", DEFAULT_PREDICTION_HORIZON)
         next_predictions = []
         
         for step in range(1, prediction_horizon + 1):
@@ -787,6 +805,14 @@ if st.session_state.data_loaded:
                 f"Day +{pred['day']}: {pred['state']} ({pred['probability']:.1%})"
             )
 
+        recent_training_data = st.session_state.train_data[-VITERBI_REPORT_WINDOW:]
+        st.session_state.report_predicted_states = st.session_state.hmm_model.predict_sequence(recent_training_data)
+        predicted_states = st.session_state.report_predicted_states
+        viterbi_analytics = WeatherPGMService.build_viterbi_analytics(
+            predicted_states,
+            WeatherHMM.STATE_NAMES
+        )
+
         report_text = "\n".join(report_lines)
 
         st.download_button(
@@ -797,6 +823,66 @@ if st.session_state.data_loaded:
             width="stretch"
         )
         st.markdown("<div style='margin: 16px 0;'></div>", unsafe_allow_html=True)
+
+        st.markdown("### Report Analytics Visualizations")
+        st.caption("Viterbi path flow diagram and hidden-state analytics")
+
+        visual_col1, visual_col2 = st.columns(2)
+
+        state_color_map = {
+            "Stable": ui.COLORS["stable"],
+            "Transitional": ui.COLORS["transitional"],
+            "Volatile": ui.COLORS["volatile"],
+        }
+
+        with visual_col1:
+            transition_data = viterbi_analytics["transitions"]
+            if transition_data:
+                fig_viterbi_flow = go.Figure(data=[go.Sankey(
+                    node=dict(
+                        label=WeatherHMM.STATE_NAMES,
+                        color=[state_color_map[name] for name in WeatherHMM.STATE_NAMES],
+                        pad=20,
+                        thickness=18,
+                    ),
+                    link=dict(
+                        source=[item["from_idx"] for item in transition_data],
+                        target=[item["to_idx"] for item in transition_data],
+                        value=[item["count"] for item in transition_data],
+                    ),
+                )])
+                fig_viterbi_flow.update_layout(
+                    template="plotly_white",
+                    title="Viterbi Path Diagram (State Transition Flow)",
+                    title_font=dict(size=14),
+                    font=dict(size=12, color="#1A202C"),
+                    height=360,
+                    margin=dict(t=45, l=10, r=10, b=10),
+                )
+                st.plotly_chart(fig_viterbi_flow, width="stretch", config={"displayModeBar": False})
+
+        with visual_col2:
+            occupancy_data = viterbi_analytics["occupancy"]
+            fig_occupancy = go.Figure(data=[go.Pie(
+                labels=[item["state"] for item in occupancy_data],
+                values=[item["count"] for item in occupancy_data],
+                hole=0.45,
+                marker=dict(
+                    colors=[state_color_map[item["state"]] for item in occupancy_data]
+                ),
+                textinfo="label+percent",
+            )])
+            fig_occupancy.update_layout(
+                template="plotly_white",
+                title=f"Hidden State Occupancy (Last {VITERBI_REPORT_WINDOW} Days)",
+                title_font=dict(size=14),
+                font=dict(size=12, color="#1A202C"),
+                height=360,
+                margin=dict(t=45, l=10, r=10, b=10),
+            )
+            st.plotly_chart(fig_occupancy, width="stretch", config={"displayModeBar": False})
+
+        st.markdown("<div style='margin: 24px 0;'></div>", unsafe_allow_html=True)
 
         st.markdown("### Current Weather Pattern")
         
@@ -1131,8 +1217,7 @@ if st.session_state.data_loaded:
         st.markdown("### Hidden State Sequence (Viterbi Algorithm)")
         st.caption("Most probable sequence of hidden states given observed weather data")
 
-        # Predict states for training data
-        predicted_states = st.session_state.hmm_model.predict_sequence(st.session_state.train_data[-100:])
+        predicted_states = st.session_state.report_predicted_states
         state_names = [WeatherHMM.STATE_NAMES[s] for s in predicted_states]
 
         # Create timeline
@@ -1160,7 +1245,7 @@ if st.session_state.data_loaded:
         fig_viterbi.update_layout(
             template="plotly_white",
             title="",
-            xaxis_title="Time Index (Last 100 Days)",
+            xaxis_title=f"Time Index (Last {VITERBI_REPORT_WINDOW} Days)",
             yaxis_title="Hidden State",
             yaxis=dict(
                 tickmode='array',
