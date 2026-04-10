@@ -5,7 +5,9 @@ Application service layer for orchestrating data ingestion, preprocessing, and H
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, Any, Tuple
+from typing import Dict, Any, Tuple, List
+
+from collections import Counter
 
 import pandas as pd
 
@@ -86,3 +88,36 @@ class WeatherPGMService:
             "model_confidence": float(confidence),
             "log_likelihood": float(log_likelihood),
         }
+
+    @staticmethod
+    def build_viterbi_analytics(predicted_states: List[int], state_names: List[str]) -> Dict[str, Any]:
+        """Build compact analytics for Viterbi path visualizations."""
+        states = [int(s) for s in predicted_states]
+        state_counts = Counter(states)
+
+        occupancy = [
+            {
+                "state_idx": idx,
+                "state": state_names[idx],
+                "count": int(state_counts.get(idx, 0)),
+            }
+            for idx in range(len(state_names))
+        ]
+
+        transition_counts: Dict[Tuple[int, int], int] = {}
+        for from_state, to_state in zip(states[:-1], states[1:]):
+            key = (from_state, to_state)
+            transition_counts[key] = transition_counts.get(key, 0) + 1
+
+        transitions = [
+            {
+                "from_idx": from_idx,
+                "to_idx": to_idx,
+                "from_state": state_names[from_idx],
+                "to_state": state_names[to_idx],
+                "count": count,
+            }
+            for (from_idx, to_idx), count in sorted(transition_counts.items())
+        ]
+
+        return {"occupancy": occupancy, "transitions": transitions}
