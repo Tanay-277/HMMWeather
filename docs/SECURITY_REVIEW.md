@@ -1,5 +1,16 @@
 # Scoped security and attribution review — 2026-12-16
 
+## Remediation follow-up
+
+The category-index error below is now fixed: the training alphabet covers the
+largest encoded symbol and reserves a smoothed unknown symbol. Bins/vocabulary
+are fitted only to the training partition. Confidence now uses geometric mean
+observation likelihood, displayed transition probabilities are no longer clipped,
+and evaluation is explicitly labeled raw agreement rather than forecast accuracy.
+The original suite and four model/security regression tests pass. Original code
+now has an MIT license; external data/dependencies keep their own terms. The
+remaining text records the earlier audit rather than current unresolved status.
+
 Scope: repository source and reachable Git objects, checked-in browser diagnostics,
 Streamlit settings, data-ingestion files, external data attribution, and existing
 model tests. This is not a penetration test of a deployed service.

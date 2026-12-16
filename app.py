@@ -737,10 +737,7 @@ if st.session_state.data_loaded:
             most_likely_state = int(np.argmax(future_dist))
             prob = float(future_dist[most_likely_state])
             
-            # Cap probability to realistic range (never 100%, never too low)
-            # As k increases, uncertainty should increase (probabilities move toward stationary distribution)
-            max_prob = 0.85 - (step * 0.03)  # Decrease max allowed prob with horizon
-            prob = max(0.15, min(max_prob, prob))
+            # Display the actual propagated marginal, without cosmetic clipping.
             
             next_predictions.append({
                 'day': step,
@@ -1276,8 +1273,8 @@ if st.session_state.data_loaded:
                     true_states_test
                 )
 
-                st.markdown("### How Accurate is This Model?")
-                st.caption("Tested against weather data the model has never seen before")
+                st.markdown("### Experimental Label Agreement")
+                st.caption("Raw agreement of arbitrary latent-state IDs with heuristic labels; not validated weather forecast accuracy.")
 
                 acc_col1, acc_col2, acc_col3 = st.columns(3)
 

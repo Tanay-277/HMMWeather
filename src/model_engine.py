@@ -40,8 +40,14 @@ class WeatherGaussianHMM:
             Log-likelihood of the trained model
         """
         # Determine number of unique observations
+        observations = np.asarray(observations)
+        if observations.size == 0 or not np.issubdtype(observations.dtype, np.integer) or np.any(observations < 0):
+            raise ValueError('Observations must be nonempty nonnegative integer symbols')
+        required_symbols = int(np.max(observations)) + 1
         if self.n_observations is None:
-            self.n_observations = len(np.unique(observations))
+            self.n_observations = required_symbols
+        if self.n_observations < required_symbols:
+            raise ValueError('Configured alphabet does not cover training symbols')
         
         # Reshape for hmmlearn (requires 2D array)
         obs_reshaped = observations.reshape(-1, 1)
@@ -52,7 +58,8 @@ class WeatherGaussianHMM:
             n_components=self.n_states,
             n_iter=200,
             random_state=42,
-            verbose=False
+            verbose=False,
+            emissionprob_prior=1.01,
         )
 
         # Set number of discrete symbols explicitly for stable behavior
@@ -183,9 +190,9 @@ class WeatherGaussianHMM:
         # A perfect model has log-likelihood close to 0
         normalized_ll = log_likelihood / len(observations)
         
-        # Use sigmoid-like transformation for smoother confidence
-        # When normalized_ll is around -2 to -5, confidence should be 50-80%
-        confidence = 1.0 / (1.0 + np.exp(normalized_ll + 3))
+        # Geometric mean observation likelihood. This is not a calibrated
+        # probability that a weather forecast is correct.
+        confidence = np.exp(normalized_ll)
         
         return float(confidence)
     
@@ -245,8 +252,12 @@ class WeatherGaussianHMM:
         for true, pred in zip(true_states, predicted_states):
             confusion[true, pred] += 1
         
+        from sklearn.metrics import adjusted_rand_score
         return {
-            'accuracy': accuracy,
+            'accuracy': accuracy,  # Compatibility alias: raw, unaligned label agreement.
+            'raw_label_agreement': accuracy,
+            'adjusted_rand_index': float(adjusted_rand_score(true_states, predicted_states)),
+            'label_alignment_verified': False,
             'state_accuracy': state_accuracy,
             'confusion_matrix': confusion
         }
@@ -301,7 +312,7 @@ class WeatherGaussianHMM:
         scores = []
         models = []
         obs_reshaped = observations.reshape(-1, 1)
-        n_obs = len(np.unique(observations))
+        n_obs = int(np.max(observations)) + 1
         n_samples = len(observations)
 
         for n in range(n_range[0], n_range[1] + 1):
@@ -314,7 +325,7 @@ class WeatherGaussianHMM:
             model.n_features = n_obs
             model.fit(obs_reshaped)
             logL = model.score(obs_reshaped)
-            n_params = n * (n - 1) + n * n_obs - 1
+            n_params = (n - 1) + n * (n - 1) + n * (n_obs - 1)
             bic = -2 * logL + n_params * np.log(n_samples)
             aic = -2 * logL + 2 * n_params
             models.append(model)

@@ -67,6 +67,7 @@ class WeatherDataManager:
         self.encoded_observations: np.ndarray = None
         self.observation_map: Dict[str, int] = {}
         self.reverse_observation_map: Dict[int, str] = {}
+        self.bin_edges: Dict[str, np.ndarray] = {}
         
     def load_weather_data(self, file_path: str) -> pd.DataFrame:
         """
@@ -209,7 +210,7 @@ class WeatherDataManager:
 
         return df
 
-    def discretize_observations(self, df: pd.DataFrame) -> pd.DataFrame:
+    def discretize_observations(self, df: pd.DataFrame, fit: bool = True) -> pd.DataFrame:
         """
         Convert continuous values into categorical observations.
         
@@ -229,11 +230,20 @@ class WeatherDataManager:
         
         # Quantile binning for all continuous variables
         def quantile_bin(series, labels):
-            # Use qcut, fallback to cut if not enough unique values
-            try:
-                return pd.qcut(series, q=len(labels), labels=labels, duplicates='drop')
-            except ValueError:
-                return pd.cut(series, bins=len(labels), labels=labels)
+            if fit:
+                values = series.dropna().to_numpy(dtype=float)
+                if len(values) == 0 or not np.isfinite(values).all():
+                    raise ValueError(f'No finite training values for {series.name}')
+                edges = np.unique(np.quantile(values, np.linspace(0, 1, len(labels) + 1)))
+                if len(edges) < 2:
+                    edges = np.array([-np.inf, np.inf])
+                else:
+                    edges[0], edges[-1] = -np.inf, np.inf
+                self.bin_edges[series.name] = edges
+            if series.name not in self.bin_edges:
+                raise ValueError('Fit training bins before transforming test data')
+            edges = self.bin_edges[series.name]
+            return pd.cut(series, bins=edges, labels=labels[:len(edges)-1], include_lowest=True)
 
         df['Temp_Cat'] = quantile_bin(df['Temp'], self.TEMP_LABELS)
         df['Humidity_Cat'] = quantile_bin(df['Humidity'], self.HUMIDITY_LABELS)
@@ -257,7 +267,7 @@ class WeatherDataManager:
         
         return df
     
-    def encode_observations(self, df: pd.DataFrame) -> np.ndarray:
+    def encode_observations(self, df: pd.DataFrame, fit: bool = True) -> np.ndarray:
         """
         Encode categorical observations as integers for HMM.
         
@@ -280,11 +290,14 @@ class WeatherDataManager:
         
         # Create mapping from unique observations to integers
         unique_obs = observation_strings.unique()
-        self.observation_map = {obs: idx for idx, obs in enumerate(unique_obs)}
-        self.reverse_observation_map = {idx: obs for obs, idx in self.observation_map.items()}
+        if fit:
+            self.observation_map = {'<unseen>': 0, **{obs: idx + 1 for idx, obs in enumerate(unique_obs)}}
+            self.reverse_observation_map = {idx: obs for obs, idx in self.observation_map.items()}
+        elif not self.observation_map:
+            raise ValueError('Fit training vocabulary before transforming test data')
         
         # Encode observations
-        self.encoded_observations = observation_strings.map(self.observation_map).values
+        self.encoded_observations = observation_strings.map(self.observation_map).fillna(0).to_numpy(dtype=int)
         
         print(f"Encoded {len(unique_obs)} unique observation types")
         
@@ -377,20 +390,23 @@ class WeatherDataManager:
         # Load data
         df = self.load_weather_data(file_path)
         
-        # Handle missing values
-        df = self.handle_missing_values(df)
-
-        # Add hidden-state scaffolding if weather codes are available
-        df = self.add_hidden_state_from_weather_code(df)
-        
-        # Discretize
-        df = self.discretize_observations(df)
-        
-        # Encode
-        observations = self.encode_observations(df)
-        
-        # Split
-        train, test = self.split_train_test(observations, test_size)
+        if not 0 < test_size < 1:
+            raise ValueError('test_size must be between zero and one')
+        split = int(len(df) * (1 - test_size))
+        if split < 2 or split >= len(df):
+            raise ValueError('Need nonempty train/test sequences and at least two training rows')
+        # Split before fitting imputation, bins or vocabulary. No held-out values
+        # contribute to learned preprocessing parameters.
+        training = self.handle_missing_values(df.iloc[:split].copy())
+        testing = pd.concat([training.tail(1), df.iloc[split:].copy()], ignore_index=True)
+        testing = self.handle_missing_values(testing).iloc[1:].copy()
+        training = self.discretize_observations(self.add_hidden_state_from_weather_code(training), fit=True)
+        testing = self.discretize_observations(self.add_hidden_state_from_weather_code(testing), fit=False)
+        train = self.encode_observations(training, fit=True)
+        test = self.encode_observations(testing, fit=False)
+        self.encoded_observations = np.concatenate([train, test])
+        df = pd.concat([training, testing], ignore_index=True)
+        self.discretized_data = df
         
         print("="*60)
         print(f"Pipeline complete!")

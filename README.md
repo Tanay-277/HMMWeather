@@ -40,10 +40,10 @@ by Streamlit. Run the existing model/data tests with:
 python tests/test_suite.py
 ```
 
-The 2026-12-16 review found an existing prediction failure for an encoded category
-outside the trained emission alphabet. See the [review](docs/SECURITY_REVIEW.md)
-for the exact result. The new request-file isolation tests pass:
-`python -m unittest tests.test_security_regressions -v`.
+The category-index failure found in the 2026-12-16 review is fixed. The original
+suite and four model/security regression tests pass. Run the regressions with
+`python -m unittest tests.test_model_regressions tests.test_security_regressions -v`.
+Historical findings remain in the [review](docs/SECURITY_REVIEW.md).
 
 ## Interpretation and limitations
 
@@ -55,13 +55,12 @@ space and do not automatically validate these latent-state names.
 
 Future-state probabilities come from transition-matrix propagation. They are
 not forecasts of temperature or precipitation amounts. The displayed confidence
-is a heuristic transformation of sequence likelihood, not calibrated forecast
-accuracy. The app also adjusts/clips displayed forecast probabilities, so these
-displays should not be interpreted as unmodified model posteriors.
-The existing evaluation needs validation of label alignment and preprocessing
-leakage before supporting performance claims: quantile bins and
-the observation vocabulary are currently computed before the train/test split.
-No accuracy percentage or production-readiness claim is made here.
+is a geometric mean per-observation likelihood, not calibrated forecast accuracy.
+The app now displays the propagated state marginal without cosmetic clipping.
+The chronological split happens before fitting quantile edges and observation
+vocabulary; unseen combinations map to a reserved, smoothed emission symbol.
+Raw label agreement still needs semantic alignment against independently validated
+weather classes. No validated forecast-accuracy or production-readiness claim is made.
 
 ## Data attribution
 
@@ -84,11 +83,10 @@ Repository history credits **Tanay-277** and **Sarthak Prasad Kulkarni**, plus a
 older commit recorded as `Your Name` whose identity is not inferred here. See
 [CREDITS.md](CREDITS.md) for contribution boundaries and existing references.
 
-The repository has no explicit open-source code license at this revision.
-The former phrase "educational purposes" did not constitute a license grant.
-Public visibility does not establish permission to redistribute the project code;
-the copyright holders should select a license together. External libraries and
-data keep their own terms.
+Original project code is licensed under [MIT](LICENSE). External data and
+libraries retain their own terms, including Open-Meteo attribution requirements.
+The free public Open-Meteo endpoints used here do not need a provider key; no
+shared credential or unnecessary BYOK form is introduced.
 
 See [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md) for the scoped review,
 hardening changes, checks and remaining deployment considerations.
