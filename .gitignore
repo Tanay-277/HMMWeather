@@ -45,6 +45,10 @@ env/
 !data/sample_*.csv
 
 # Temporary files
+session/
+.env
+.env.*
+!.env.example
 temp_*.csv
 test_*.csv
 *.tmp

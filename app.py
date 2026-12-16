@@ -11,6 +11,9 @@ from datetime import datetime, date, timedelta
 import io
 import sys
 import traceback
+from html import escape
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 # --- Global error listener ---
 def global_streamlit_error_listener(func):
@@ -18,8 +21,7 @@ def global_streamlit_error_listener(func):
         try:
             func(*args, **kwargs)
         except Exception as e:
-            tb = traceback.format_exc()
-            st.error(f"An error occurred:\n\n{e}\n\nTraceback:\n{tb}")
+            st.error("An unexpected error occurred. Please retry or contact the application maintainer.")
     return wrapper
 
 # Import custom modules
@@ -353,16 +355,16 @@ with st.expander("Step 1: Settings and Data", expanded=True):
             if city == location_name:
                 folium.Marker(
                     [clat, clon],
-                    popup=f"<b>{city}</b><br>Selected Location",
+                    popup=f"<b>{escape(city)}</b><br>Selected Location",
                     icon=folium.Icon(color="red", icon="star")
                 ).add_to(m)
                 folium.CircleMarker([clat, clon], radius=20, color="#EF4444", fill=True, fill_opacity=0.2, weight=2).add_to(m)
             else:
                 folium.Marker(
                     [clat, clon],
-                    popup=f"<b>{city}</b><br>Click to select",
+                    popup=f"<b>{escape(city)}</b><br>Click to select",
                     icon=folium.Icon(color="blue", icon="info-sign"),
-                    tooltip=f"Click to select {city}"
+                    tooltip=f"Click to select {escape(city)}"
                 ).add_to(m)
 
         map_data = streamlit_folium.st_folium(m, width=None, height=350, returned_objects=["last_object_clicked"])
@@ -534,7 +536,6 @@ if data_source == "Open-Meteo Historical API (Recommended)" and st.session_state
                 longitude=params["longitude"],
                 start_date=params["start_date"],
                 end_date=params["end_date"],
-                output_path="data/open_meteo_history.csv",
             )
 
             st.session_state.train_data = train
@@ -546,7 +547,7 @@ if data_source == "Open-Meteo Historical API (Recommended)" and st.session_state
             st.session_state.model_trained = False  # Reset trained state when new data loads
             st.session_state.dataset_meta = {
                 "source": "Open-Meteo Historical API",
-                "dataset_name": "data/open_meteo_history.csv",
+                "dataset_name": "Open-Meteo daily history (request-local processing)",
                 "location": params["location_name"],
                 "date_range": f"{params['start_date']} to {params['end_date']}",
                 "rows": int(len(df_processed)),
@@ -570,11 +571,10 @@ elif st.session_state.get("upload_requested", False) and uploaded_data is not No
     try:
         st.session_state.is_fetching = True
         with st.spinner("Loading your data..."):
-            temp_path = "temp_uploaded.csv"
-            with open(temp_path, "wb") as f:
-                f.write(uploaded_data.getbuffer())
-
-            df_processed, train, test = st.session_state.service.load_uploaded_dataset(temp_path)
+            with TemporaryDirectory(prefix="hmmweather-upload-") as directory:
+                temp_path = Path(directory) / "weather.csv"
+                temp_path.write_bytes(uploaded_data.getbuffer())
+                df_processed, train, test = st.session_state.service.load_uploaded_dataset(str(temp_path))
 
             st.session_state.train_data = train
             st.session_state.test_data = test
@@ -787,6 +787,15 @@ if st.session_state.data_loaded:
                 f"Day +{pred['day']}: {pred['state']} ({pred['probability']:.1%})"
             )
 
+        if dataset_meta and dataset_meta.get("source") == "Open-Meteo Historical API":
+            report_lines.extend([
+                "", "Data attribution: Open-Meteo Historical Weather API",
+                "https://open-meteo.com/en/docs/historical-weather-api",
+                "Weather data license: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+                "Location search: Open-Meteo / GeoNames https://open-meteo.com/en/docs/geocoding-api",
+                "Input values were discretized and modeled by this project.",
+            ])
+        report_lines.append("Educational model; displayed state probabilities/confidence are not calibrated forecast accuracy.")
         report_text = "\n".join(report_lines)
 
         st.download_button(
@@ -1348,6 +1357,9 @@ if st.session_state.data_loaded:
 # ============================================================================
 # FOOTER
 # ============================================================================
+
+st.caption("Educational weather-pattern model. State names and confidence scores require validation; they are not calibrated weather forecast accuracy.")
+st.markdown("Weather data: [Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); location search: [Open-Meteo / GeoNames](https://open-meteo.com/en/docs/geocoding-api). Model implementation: [hmmlearn](https://hmmlearn.readthedocs.io/en/stable/tutorial.html).")
 
 st.markdown("<div style='margin: 40px 0;'></div>", unsafe_allow_html=True)
 st.markdown(

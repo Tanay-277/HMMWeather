@@ -1,426 +1,94 @@
-# ⛈️ HMM Weather State Predictor
+# HMMWeather: Hidden Markov Model for Weather Prediction
 
-**Modern Brutalist Dark UI for Weather State Prediction using Hidden Markov Models**
+An academic Python/Streamlit project for exploring weather patterns with a
+Hidden Markov Model. Developed collaboratively during March-April 2026, based
+on repository history. See [CREDITS.md](CREDITS.md) for contributor attribution,
+external data, libraries, and references.
 
-Predict weather states (Stable, Transitional, Volatile) from time-series weather data using Hidden Markov Models (HMM). Features a professional brutalist dark-themed Streamlit interface with real-time training, Viterbi path visualization, and multi-day forecasting.
+## What the current code does
 
----
+- Fetches daily historical temperature, humidity, pressure, precipitation and
+  weather codes through Open-Meteo, with location search through its geocoding API.
+- Accepts a CSV with `Date`, `Temp`, `Humidity`, `Pressure`, and `Precipitation`.
+- Handles missing values, applies quantile-based discretization, encodes
+  observations, and splits sequences chronologically for training and testing.
+- Fits `hmmlearn.CategoricalHMM`, decodes hidden-state sequences, visualizes
+  transition probabilities, and propagates state probabilities over a chosen horizon.
+- Provides interactive Plotly charts, a Folium location map, and report exports.
+- Includes synthetic-data generation, season-assignment and change-point helpers,
+  and an experimental AIC/BIC state-count comparison utility. These helpers are
+  not all part of the default app workflow.
 
-## 🎯 Project Overview
+Despite the historical class name `WeatherGaussianHMM`, the current estimator
+uses categorical emissions. It is not a GaussianHMM or MultinomialHMM.
 
-This project implements a **Weather State Predictor** using Hidden Markov Models to classify weather patterns into three hidden states based on observed meteorological data:
+## Run locally
 
-- **Stable** ☀️ - Consistent weather with low volatility
-- **Transitional** 🌧️ - Changing weather patterns
-- **Volatile** ☁️ - Highly variable weather conditions
+Use Python 3.10 or newer and a virtual environment:
 
-### Key Features
-
-✅ **HMM Implementation** - MultinomialHMM with Viterbi algorithm for state sequence prediction  
-✅ **Modern Brutalist UI** - Dark theme with stark contrasts, bold typography, and raw aesthetics  
-✅ **Real-time Training** - Interactive model training with instant feedback  
-✅ **Synthetic Data Generation** - Built-in weather data generator with seasonal patterns  
-✅ **Interactive Visualizations** - Transition heatmaps, Viterbi paths, probability gauges  
-✅ **Multi-day Forecasting** - Predict 1-5 days ahead with confidence scores  
-✅ **Export Functionality** - Download predictions (JSON), transition matrices (CSV), Viterbi paths  
-✅ **Google Colab Compatible** - Can be adapted for single-cell notebook execution  
-
----
-
-## 🏗️ Architecture
-
-```
-HMMWeather/
-├── app.py                          # Main Streamlit application
-├── data_manager.py                 # Data loading & preprocessing
-├── model_engine.py                 # HMM training & prediction
-├── sample_weather_generator.py     # Synthetic data generation
-├── ui_config.py                    # Brutalist UI styles & constants
-├── requirements.txt                # Python dependencies
-├── README.md                       # This file
-├── .streamlit/
-│   └── config.toml                 # Streamlit theme configuration (create manually)
-├── src/                            # (Optional) Modular organization
-│   ├── data_manager.py
-│   ├── model_engine.py
-│   └── ui_config.py
-└── data/                           # (Optional) Store CSV files
-    └── sample_weather_generator.py
+```sh
+python -m venv .venv
+# Activate .venv using your shell's activation command.
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
 ```
 
----
+The checked-in Streamlit configuration uses port **8502**. Follow the URL printed
+by Streamlit. Run the existing model/data tests with:
 
-## 📦 Installation
-
-### Prerequisites
-
-- Python 3.8 or higher
-- pip package manager
-
-### Setup Instructions
-
-#### 1. Clone or Download the Project
-
-```bash
-cd HMMWeather
+```sh
+python tests/test_suite.py
 ```
 
-#### 2. Create Virtual Environment (Recommended)
-
-**Windows:**
-```bash
-python -m venv venv
-venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-python3 -m venv venv
-source venv/bin/activate
-```
-
-#### 3. Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-**Dependencies:**
-- `streamlit` - Web UI framework
-- `hmmlearn` - Hidden Markov Model implementation
-- `pandas` - Data manipulation
-- `numpy` - Numerical computing
-- `plotly` - Interactive visualizations
-- `scikit-learn` - ML utilities
-- `scipy` - Scientific computing
-
-#### 4. Create `.streamlit` Directory (if not exists)
-
-**Windows:**
-```bash
-mkdir .streamlit
-```
-
-**macOS/Linux:**
-```bash
-mkdir -p .streamlit
-```
-
-#### 5. Create Streamlit Configuration
-
-Create `.streamlit/config.toml` with the following content:
-
-```toml
-[theme]
-primaryColor = "#FF3366"
-backgroundColor = "#0A0A0A"
-secondaryBackgroundColor = "#1A1A1A"
-textColor = "#FFFFFF"
-font = "monospace"
-
-[server]
-headless = true
-port = 8501
-
-[browser]
-gatherUsageStats = false
-```
-
----
-
-## 🚀 Usage
-
-### Running Locally
-
-```bash
-streamlit run app.py
-```
-
-The application will open in your browser at `http://localhost:8501`
-
-### Using the Application
-
-#### Step 1: Load Data
-
-**Option A: Generate Synthetic Data**
-1. Select "Generate Synthetic Data" in the sidebar
-2. Choose number of days (100-730)
-3. Click "🔄 GENERATE DATA"
-
-**Option B: Upload CSV**
-1. Select "Upload CSV File" in the sidebar
-2. Upload a CSV with columns: `Date`, `Temp`, `Humidity`, `Pressure`, `Precipitation`
-3. Data will be automatically processed
-
-#### Step 2: Train the Model
-
-1. Click "🚀 TRAIN MODEL" in the sidebar
-2. Wait for training to complete (~5-10 seconds)
-3. Model metrics will appear in the main view
-
-#### Step 3: Explore Predictions
-
-- **Metric Cards** - Current state, next-day prediction, confidence
-- **Transition Heatmap** - State-to-state probability matrix
-- **Viterbi Path** - Hidden state sequence visualization
-- **Multi-day Forecast** - 1-5 day ahead predictions
-
-#### Step 4: Export Results
-
-- Download predictions as JSON
-- Export transition matrix as CSV
-- Save Viterbi path for analysis
-
----
-
-## 📊 Data Format
-
-### CSV Requirements
-
-Your CSV file must contain the following columns:
-
-| Column        | Type  | Description                     | Example  |
-|---------------|-------|---------------------------------|----------|
-| Date          | Date  | Observation date (YYYY-MM-DD)   | 2023-01-01 |
-| Temp          | Float | Temperature in °C               | 22.5     |
-| Humidity      | Float | Relative humidity (%)           | 65.3     |
-| Pressure      | Float | Atmospheric pressure (hPa)      | 1013.2   |
-| Precipitation | Float | Precipitation amount (mm)       | 2.5      |
-
-### Example CSV
-
-```csv
-Date,Temp,Humidity,Pressure,Precipitation
-2023-01-01,18.5,72.3,1012.5,0.0
-2023-01-02,19.2,68.1,1013.8,1.2
-2023-01-03,20.1,65.5,1014.2,0.0
-```
-
----
-
-## 🎨 Brutalist UI Design
-
-### Design Philosophy
-
-The interface follows **Brutalist Design** principles:
-
-- **Raw Aesthetics** - Unpolished, functional, no unnecessary decoration
-- **Bold Typography** - Monospace fonts, ALL CAPS headers, high letter-spacing
-- **Stark Contrasts** - Pure black background with bright white text
-- **Geometric Shapes** - Hard edges, no rounded corners, visible borders
-- **Neon Accents** - High-contrast pink (#FF3366), green (#00FF88), blue (#00CCFF)
-
-### Color Palette
-
-```
-Background:  #0A0A0A (near-black)
-Surface:     #1A1A1A (dark gray)
-Text:        #FFFFFF (stark white)
-Accent:      #FF3366 (bold pink/red)
-Success:     #00FF88 (neon green)
-Warning:     #FFFF00 (bright yellow)
-```
-
-### Typography
-
-- **Font Family:** Space Mono (monospace)
-- **Headers:** ALL CAPS, 700 weight, 0.1em letter-spacing
-- **Body:** Regular weight, 0.05em letter-spacing
-
----
-
-## 🧠 How the HMM Works
-
-### Model Architecture
-
-1. **Hidden States (3):**
-   - Stable (0)
-   - Transitional (1)
-   - Volatile (2)
-
-2. **Observations:**
-   - Temperature: Cold (<15°C), Mild (15-25°C), Hot (>25°C)
-   - Humidity: Low (<40%), Medium (40-70%), High (>70%)
-   - Pressure: Low (<1010 hPa), Normal (1010-1020 hPa), High (>1020 hPa)
-   - Precipitation: None (<0.1mm), Light (0.1-5mm), Heavy (>5mm)
-
-3. **Training Process:**
-   - Discretize continuous weather values into categories
-   - Encode observations as integer sequences
-   - Train MultinomialHMM using Baum-Welch algorithm
-   - Calculate transition probabilities between states
-
-4. **Prediction:**
-   - Use **Viterbi algorithm** to find most likely state sequence
-   - Predict next N states based on transition probabilities
-   - Calculate confidence from log-likelihood
-
----
-
-## 🔬 Technical Implementation
-
-### Data Preprocessing Pipeline
-
-```python
-from data_manager import WeatherDataManager
-
-manager = WeatherDataManager()
-train, test, df = manager.process_pipeline("weather.csv", test_size=0.2)
-```
-
-**Steps:**
-1. Load CSV data
-2. Handle missing values (forward-fill)
-3. Discretize continuous values
-4. Encode as integer observations
-5. Split into train/test sets (80/20)
-
-### Model Training
-
-```python
-from model_engine import WeatherHMM
-
-hmm = WeatherHMM(n_states=3)
-log_likelihood = hmm.train_model(train_data)
-```
-
-### Predictions
-
-```python
-# Predict state sequence
-states = hmm.predict_sequence(test_data)
-
-# Forecast next N days
-forecast = hmm.predict_next_state(recent_observations, horizon=5)
-```
-
----
-
-## 🧪 Testing
-
-### Generate and Test with Synthetic Data
-
-```bash
-# Generate sample data
-python sample_weather_generator.py
-
-# Test data manager
-python data_manager.py
-
-# Test HMM model
-python model_engine.py
-```
-
-### Expected Output
-
-```
-✓ Generated and loaded 365 days of synthetic weather data
-✓ Loaded 365 rows from synthetic_weather.csv
-✓ Filled 18 missing values
-✓ Discretized observations into categories
-✓ Encoded 27 unique observation types
-✓ Split data: 292 train, 73 test
-✓ HMM trained successfully
-  - States: 3
-  - Observations: 27
-  - Log-likelihood: -1234.56
-```
-
----
-
-## 📱 Google Colab Compatibility
-
-To run in Google Colab, combine all modules into a single cell:
-
-```python
-# Install dependencies
-!pip install streamlit hmmlearn plotly scikit-learn
-
-# Copy all module code (data_manager.py, model_engine.py, etc.)
-# Then run the Streamlit app with:
-!streamlit run app.py & npx localtunnel --port 8501
-```
-
-**Note:** Streamlit requires port tunneling in Colab (use `localtunnel` or `ngrok`)
-
----
-
-## 🎯 Future Enhancements
-
-- [ ] Multi-location comparison
-- [ ] Real weather API integration (OpenWeatherMap)
-- [ ] LSTM model comparison
-- [ ] Seasonal pattern analysis
-- [ ] Prediction accuracy dashboard
-- [ ] Email/SMS alerts for state changes
-- [ ] Mobile-responsive UI
-- [ ] Docker containerization
-
----
-
-## 📌 Task Progress
-
-- [ ] Analyze requirements and map to code changes
-- [ ] Add additional weather variables (Surface Pressure, Relative Humidity, Wind Speed, Soil Moisture, Vapor Pressure Deficit)
-- [ ] Integrate external datasets (Climate Indices, Elevation)
-- [ ] Implement seasonality handling (seasonal HMMs)
-- [ ] Implement quantile binning for discretization
-- [ ] Add domain-specific event detection (monsoon transition)
-- [ ] Implement optimal hidden state selection (BIC/AIC)
-- [ ] Ensure Gaussian HMM is used for interpretability
-- [ ] Update/add tests for new features
----
-
-## 🐛 Troubleshooting
-
-### Issue: "ModuleNotFoundError: No module named 'hmmlearn'"
-
-**Solution:**
-```bash
-pip install hmmlearn
-```
-
-### Issue: "FileNotFoundError: .streamlit/config.toml"
-
-**Solution:** Create the `.streamlit` folder and `config.toml` file manually (see Installation step 5)
-
-### Issue: "Data not loading"
-
-**Solution:** Ensure CSV has exact column names: `Date`, `Temp`, `Humidity`, `Pressure`, `Precipitation`
-
-### Issue: "Model training fails"
-
-**Solution:** Check that you have at least 100 data points and no completely missing columns
-
----
-
-## 📄 License
-
-This project is created for educational purposes as part of a 1-month mini-project.
-
----
-
-## 👨‍💻 Author
-
-**Senior AI Engineer & Full-Stack Python Developer**
-
-Built with ❤️ using:
-- Python 3.x
-- Streamlit
-- hmmlearn
-- Plotly
-- Modern Brutalist Design Principles
-
----
-
-## 📚 References
-
-- [Hidden Markov Models (Wikipedia)](https://en.wikipedia.org/wiki/Hidden_Markov_model)
-- [hmmlearn Documentation](https://hmmlearn.readthedocs.io/)
-- [Streamlit Documentation](https://docs.streamlit.io/)
-- [Viterbi Algorithm](https://en.wikipedia.org/wiki/Viterbi_algorithm)
-- [Brutalism in Web Design](https://brutalistwebsites.com/)
-
----
-
-**Happy Predicting! ⛈️**
+The 2026-12-16 review found an existing prediction failure for an encoded category
+outside the trained emission alphabet. See the [review](docs/SECURITY_REVIEW.md)
+for the exact result. The new request-file isolation tests pass:
+`python -m unittest tests.test_security_regressions -v`.
+
+## Interpretation and limitations
+
+This is an educational weather-pattern model. Latent-state identifiers are
+learned without semantic supervision; the labels Stable, Transitional and
+Volatile are project display conventions, not independently validated physical
+classes. Weather-code-derived Sunny/Rainy/Cloudy labels use a different label
+space and do not automatically validate these latent-state names.
+
+Future-state probabilities come from transition-matrix propagation. They are
+not forecasts of temperature or precipitation amounts. The displayed confidence
+is a heuristic transformation of sequence likelihood, not calibrated forecast
+accuracy. The app also adjusts/clips displayed forecast probabilities, so these
+displays should not be interpreted as unmodified model posteriors.
+The existing evaluation needs validation of label alignment and preprocessing
+leakage before supporting performance claims: quantile bins and
+the observation vocabulary are currently computed before the train/test split.
+No accuracy percentage or production-readiness claim is made here.
+
+## Data attribution
+
+Historical weather data: [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api).
+Location search: [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api),
+whose location data is based on [GeoNames](https://www.geonames.org/).
+Open-Meteo data is provided under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Observe the separate [API service terms](https://open-meteo.com/en/terms),
+including the free service's non-commercial-use conditions.
+
+The app transforms downloaded daily values into categorical observations and
+learned state sequences. These transformations and model outputs are project
+work, not unmodified forecasts supplied by Open-Meteo. Preserve source credits
+when sharing downloaded data or derived reports. Uploaded CSVs retain the
+uploader's original provenance and terms; synthetic samples are generated locally.
+
+## Contributors, licensing and security
+
+Repository history credits **Tanay-277** and **Sarthak Prasad Kulkarni**, plus an
+older commit recorded as `Your Name` whose identity is not inferred here. See
+[CREDITS.md](CREDITS.md) for contribution boundaries and existing references.
+
+The repository has no explicit open-source code license at this revision.
+The former phrase "educational purposes" did not constitute a license grant.
+Public visibility does not establish permission to redistribute the project code;
+the copyright holders should select a license together. External libraries and
+data keep their own terms.
+
+See [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md) for the scoped review,
+hardening changes, checks and remaining deployment considerations.

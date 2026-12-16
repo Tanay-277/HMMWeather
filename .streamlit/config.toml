@@ -18,8 +18,8 @@ font = "sans serif"
 headless = true
 port = 8502
 address = "0.0.0.0"
-enableCORS = false
-enableXsrfProtection = false
+enableCORS = true
+enableXsrfProtection = true
 maxUploadSize = 200
 runOnSave = true
 
@@ -28,4 +28,4 @@ level = "info"
 
 [client]
 toolbarMode = "minimal"
-showErrorDetails = true
+showErrorDetails = false

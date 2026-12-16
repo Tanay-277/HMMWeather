@@ -5,6 +5,7 @@ Application service layer for orchestrating data ingestion, preprocessing, and H
 from __future__ import annotations
 
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Dict, Any, Tuple
 
 import pandas as pd
@@ -27,11 +28,18 @@ class WeatherPGMService:
         longitude: float,
         start_date: str,
         end_date: str,
-        output_path: str = "data/open_meteo_history.csv",
+        output_path: str | None = None,
     ) -> Tuple[pd.DataFrame, Any, Any]:
         """
         Fetch Open-Meteo data, persist curated dataset, and run preprocessing pipeline.
         """
+        # Default web requests use isolated files, removed after preprocessing.
+        if output_path is None:
+            with TemporaryDirectory(prefix="hmmweather-") as directory:
+                return self.load_open_meteo_dataset(
+                    latitude, longitude, start_date, end_date,
+                    output_path=str(Path(directory) / "weather.csv"),
+                )
         df_api = fetch_open_meteo_daily(
             latitude=latitude,
             longitude=longitude,
