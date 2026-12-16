@@ -90,3 +90,9 @@ shared credential or unnecessary BYOK form is introduced.
 
 See [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md) for the scoped review,
 hardening changes, checks and remaining deployment considerations.
+
+## Public project overview and QR card
+
+Read the [public project overview](https://combustrrr.github.io/project-overviews/hmmweather/) or use the
+[QR card and downloadable summary](docs/portfolio/README.md). Source-code
+visibility, application licences and third-party rights remain unchanged.
